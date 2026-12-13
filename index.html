@@ -6260,9 +6260,8 @@ const HP = {
 // В проде (/planner/) — обычные картинки. Джин: idle + wave (wave из Vidu Q4, обработка tools/kling/vidu_key.py).
 var HP_VID = !/\/planner-test\//.test(location.pathname) ? {} : {
   nadia:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5050}, show_check:{f:'v-write', ms:5050}, celebrate:{f:'v-celebrate', ms:5050}, shrug:{f:'v-shrug', ms:5050} } },
-  // genie wave — бесплатная проба Vidu: только для теста, перед продом переделать на платном тарифе.
-  // genie celebrate — Hailuo 2.0 по подписке (коммерческое использование разрешено).
-  genie:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5050}, celebrate:{f:'v-celebrate', ms:5920} } }
+  // genie wave, celebrate — Hailuo 2.0 по подписке (коммерческое использование разрешено).
+  genie:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5920}, celebrate:{f:'v-celebrate', ms:5920} } }
 };
 var hpVidCache = {};
 var HP_VID_POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';   // прозрачная заглушка вместо серого значка «play»
