@@ -7067,6 +7067,7 @@ function hqEdit(i){
 function hqSend(){
   const el=document.getElementById('hqIn'); if(!el||!String(el.value).trim()) return;
   if(hq.busy) return;
+  track('helper_message', {mode:hq.mode||''});
   let v=String(el.value).trim(), shown=v;
   if(hq.mode==='script' && hq.wasAI && Date.now()-(hq.aiFailAt||0)>20000 && hq.step!=='sum'){ hq.mode='ai'; hq.slyN=0; }   // повторная попытка AI
   hqSnap();
@@ -7175,6 +7176,7 @@ function hqCreate(){
   if(!type){ const ui=units.indexOf(g.unit); type = ui<=2 ? 'material' : (ui<=4 ? 'physical' : 'learning'); }
   let catId=TYPE_TO_CAT[type]; if(!state.cats.some(c=>c.id===catId)) catId=(state.cats[0]||{}).id||'';
   const vision=g.why||'';
+  track('goal_create', {type:type||'', via:'helper', mode:hq.mode||''});
   if(hqIsLong() && hq.term!=='active'){ hqCreateLong(); return; }
   state.goals.push({
     id:uid(), name:g.title, catId, kind:'numeric', type, vision,
@@ -9311,6 +9313,16 @@ function snoozeUpdate(){
    В примере (state.demo) не спрашиваем: это не настоящий успех.
    Счётчик дней — в отдельном ключе localStorage, не в state: в копию не
    попадает. Браузер/PWA и сборки 1.7.3 (нет openStore) — окна нет. */
+/* 1.7.11: статистика использования — Google Analytics для Firebase через мост.
+   В браузере, PWA и старых сборках (нет logEvent) ничего не происходит.
+   В примере (state.demo) не считаем: это не настоящее использование. */
+function track(name, params){
+  try{
+    if(state && state.demo) return;
+    if(typeof AndroidBridge!=='undefined' && typeof AndroidBridge.logEvent==='function')
+      AndroidBridge.logEvent(name, params ? JSON.stringify(params) : '');
+  }catch(e){}
+}
 const RATE_KEY      = 'planner_rate';
 const RATE_MIN_DAYS = 3;
 const RATE_SNOOZE   = 7*864e5;
@@ -9348,6 +9360,7 @@ function rateHasNative(){
   return typeof AndroidBridge!=='undefined' && typeof AndroidBridge.requestReview==='function';
 }
 function rateOnSuccess(kind){
+  track(kind==='goal' ? 'goal_achieved' : 'task_done');
   if(!rateCanOpenStore() || state.demo) return;
   if(rateHasNative()){
     const r=rateLoad();
@@ -10428,6 +10441,7 @@ function headBackTap(){
   updateHeadBack();
 }
 function switchScreen(name){
+  if(curScreen!==name) track('screen_open', {screen:name});
   curScreen=name;
   selectedTaskId=null;
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
@@ -11146,6 +11160,7 @@ function saveGoal(){
       toast(t('gt.updated'));
     }else{
       if(factValue!==null){ factDate=today; }
+      track('goal_create', {type:goalType||'', via:'form'});
       state.goals.push({
         id:uid(), name:goalName, catId, kind:'numeric', type:goalType, vision,
         start, target, unit, numeric:{start,target,unit},

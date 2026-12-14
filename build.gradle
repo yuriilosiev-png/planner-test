@@ -13,6 +13,9 @@ buildscript {
     }
     dependencies {
         classpath 'com.android.tools.build:gradle:8.9.1'
+        // 1.7.11: Google Analytics для Firebase. Плагин применяется в app/build.gradle,
+        // только если CI положил app/google-services.json из секрета.
+        classpath 'com.google.gms:google-services:4.4.2'
     }
 }
 

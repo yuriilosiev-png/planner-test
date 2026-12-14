@@ -14,6 +14,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
     steps:
       - name: Checkout repo
         uses: actions/checkout@v4
@@ -59,7 +61,13 @@ jobs:
           echo "index.html copied into assets:"
           ls -la app/src/main/assets/
 
-      # keystore декодируется из base64-секрета. НЕТ google-services.json (Firebase не используем).
+      # keystore декодируется из base64-секрета.
+      # 1.7.11: Google Analytics для Firebase. Секрета нет (planner-test) — шаг
+      # пропускается, и app/build.gradle собирает приложение без Firebase.
+      - name: google-services.json из секрета (аналитика Firebase)
+        if: ${{ env.GOOGLE_SERVICES_JSON != '' }}
+        run: echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+
       - name: Decode keystore
         run: echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/planner.jks
 

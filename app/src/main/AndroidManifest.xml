@@ -3,10 +3,13 @@
      versionName дублировались здесь и отстали (7/1.6 против 8/1.7) — Gradle их
      переопределяет, но читать манифест было обманчиво. Убраны намеренно. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="com.planner.app">
     <!-- INTERNET нужен для гибрид-режима: WebView сначала пробует загрузить
          GitHub Pages, при отсутствии сети падает на офлайн-копию из assets. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 1.7.11: Firebase Analytics подключён без рекламного идентификатора. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- POST_NOTIFICATIONS — persistent-уведомление со списком задач (Этап 2).
          Runtime-запрос — в MainActivity. -->
@@ -52,6 +55,8 @@
         android:hardwareAccelerated="true"
         android:allowBackup="true"
         android:usesCleartextTraffic="false">
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
         <!-- launchMode=singleTask: приложение одноэкранное, а с приходом SEND-интента
              из Telegram или Диска стандартный режим создал бы второй экземпляр в чужой
              задаче — два разных WebView на один localStorage. singleTask гарантирует
