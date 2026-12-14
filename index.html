@@ -800,6 +800,7 @@ label.gm-lbl span, .field label.gm-lbl span{color:var(--muted);font-weight:400;f
 /* заливка сплошным цветом + контрастный тёмный текст — читается на любом фоне */
 .bk-btn.share{background:#3ecf8e;color:#06281b}
 .bk-btn.save{background:#5b9dff;color:#08203f}
+.bk-btn.rate{background:#f5a623;color:#3a2600;width:100%}
 .bk-btn.import{background:#ffb648;color:#3a2400}
 .bk-opt{
   display:block;width:100%;text-align:left;margin-bottom:10px;padding:14px 16px;
@@ -1105,6 +1106,9 @@ html.kb .hq-bottom{padding-bottom:10px}
 .hq-term small{display:block;color:var(--muted);margin-top:6px;line-height:1.35}
 .hq-m.me{flex-direction:column;align-items:flex-end}
 .hq-edit{background:none;border:0;color:var(--muted);font-size:12px;font-weight:700;padding:3px 4px 0}
+.rate-card{margin:4px 0 16px;padding:14px 14px 12px;border-radius:16px;background:linear-gradient(135deg,rgba(255,196,0,.20),rgba(255,140,0,.12));border:1px solid rgba(255,170,0,.45);text-align:center}
+.rate-stars{font-size:26px;letter-spacing:4px;color:#f5a623;line-height:1;margin-bottom:6px;text-shadow:0 1px 0 rgba(0,0,0,.08)}
+.rate-txt{font-size:14px;line-height:1.45;margin-bottom:12px;opacity:.9}
 </style>
 </head>
 <body>
@@ -9399,6 +9403,12 @@ function rateAsk(kind){
       <button class="primary" onclick="rateGo()">${tr('rate.btn')}</button>
     </div>`);
 }
+// карточка «Оценить» вверху настроек: просто ссылка на страницу в Play (так разрешено),
+// без вопросов «нравится ли» и без наград за отзыв
+function rateFromSettings(){
+  closeModal();
+  try{ AndroidBridge.openStore(); }catch(e){}
+}
 function rateGo(){
   const r=rateLoad(); r.done=true; rateSave(r);
   closeModal();
@@ -11479,6 +11489,11 @@ function renderThemeModal(){
       <h2>${tr('th.title')}</h2>
       <button class="modal-x" onclick="closeModal()" aria-label="${tr('ad.close')}">✕</button>
     </div>
+    ${rateCanOpenStore() ? `<div class="rate-card">
+      <div class="rate-stars">★★★★★</div>
+      <div class="rate-txt">${tr('rate.text')}</div>
+      <button class="bk-btn rate" onclick="rateFromSettings()"><span class="bk-ic">⭐</span>${tr('rate.btn')}</button>
+    </div>` : ''}
     <div class="hint">${tr('th.hint')}</div>
     <div class="th-tabs">${tabs}</div>
 
@@ -11511,9 +11526,6 @@ function renderThemeModal(){
       <div id="backupBtns" class="bk-btns"></div>
       <div class="hint" id="backupInfo" style="margin-top:12px;text-align:center"></div>
     </div>
-    ${rateCanOpenStore() ? `<div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)">
-      <button class="ghost" style="width:100%" onclick="closeModal();try{AndroidBridge.openStore()}catch(e){}">⭐ ${tr('rate.btn')}</button>
-    </div>` : ''}
   `);
   renderNotifSettings();
   renderBackupButtons();
