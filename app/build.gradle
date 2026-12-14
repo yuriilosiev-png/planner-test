@@ -116,4 +116,6 @@ dependencies {
     // androidx.core нужен для ActivityCompat/ContextCompat (runtime-запрос
     // POST_NOTIFICATIONS на Android 13+). Firebase-зависимости НЕ подключаем.
     implementation 'androidx.core:core:1.10.1'
+    // Встроенное окно оценки Google Play (In-App Review), 1.7.10
+    implementation 'com.google.android.play:review:2.0.2'
 }

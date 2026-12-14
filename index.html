@@ -9339,8 +9339,28 @@ function rateDayClosed(){
   return list.length>0 && list.every(t=>t.done && !t.skipped);
 }
 // вызывается после отметки задачи / достижения цели; kind: 'day' | 'goal'
+/* 1.7.10: в сборках с мостом requestReview — встроенное окно Google Play (In-App Review).
+   По правилам API перед ним ничего не спрашиваем и кнопкой его не вызываем: в момент успеха
+   просто просим Play показать окно. Покажет ли — решает Play (квота, уже оценил, установка
+   не из Play — тогда ничего не произойдёт). Свой интервал: не чаще раза в 30 дней, до 4 раз. */
+const RATE_NATIVE_GAP = 30*864e5, RATE_NATIVE_MAX = 4;
+function rateHasNative(){
+  return typeof AndroidBridge!=='undefined' && typeof AndroidBridge.requestReview==='function';
+}
 function rateOnSuccess(kind){
   if(!rateCanOpenStore() || state.demo) return;
+  if(rateHasNative()){
+    const r=rateLoad();
+    if((r.nAsks||0)>=RATE_NATIVE_MAX || Date.now()<(r.nNextAt||0)) return;
+    if(kind==='day' && ((r.days||0)<RATE_MIN_DAYS || !rateDayClosed())) return;
+    setTimeout(()=>{
+      if(document.hidden) return;
+      if(document.getElementById('modalBg').classList.contains('show')) return; // не перебиваем другое окно
+      const q=rateLoad(); q.nAsks=(q.nAsks||0)+1; q.nNextAt=Date.now()+RATE_NATIVE_GAP; rateSave(q);
+      try{ AndroidBridge.requestReview(); }catch(e){}
+    }, 2300);
+    return;
+  }
   const r=rateLoad();
   if(r.done || r.asks>=2 || Date.now()<(r.nextAt||0)) return;
   if(kind==='day' && ((r.days||0)<RATE_MIN_DAYS || !rateDayClosed())) return;
@@ -11476,6 +11496,9 @@ function renderThemeModal(){
       <div id="backupBtns" class="bk-btns"></div>
       <div class="hint" id="backupInfo" style="margin-top:12px;text-align:center"></div>
     </div>
+    ${rateCanOpenStore() ? `<div style="margin-top:22px;padding-top:18px;border-top:1px solid var(--line)">
+      <button class="ghost" style="width:100%" onclick="closeModal();try{AndroidBridge.openStore()}catch(e){}">⭐ ${tr('rate.btn')}</button>
+    </div>` : ''}
   `);
   renderNotifSettings();
   renderBackupButtons();

@@ -991,6 +991,39 @@ public class MainActivity extends Activity {
             return a == null ? "[]" : DoneReceiver.takePending(a);
         }
 
+        /** 1.7.10: есть ли встроенное окно оценки Google Play. */
+        @JavascriptInterface
+        public boolean hasInAppReview() {
+            return true;
+        }
+
+        /** 1.7.10: показать встроенное окно оценки Google Play (In-App Review API).
+         *  Покажет ли его Play — решает сам Play (квота, уже оценил, установка не из Play):
+         *  приложение об этом не узнаёт и продолжает работу как обычно. */
+        @JavascriptInterface
+        public void requestReview() {
+            final MainActivity a = activityRef.get();
+            if (a == null) return;
+            a.runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    try {
+                        final com.google.android.play.core.review.ReviewManager rm =
+                            com.google.android.play.core.review.ReviewManagerFactory.create(a);
+                        rm.requestReviewFlow().addOnCompleteListener(task -> {
+                            if (task.isSuccessful() && !a.isFinishing()) {
+                                rm.launchReviewFlow(a, task.getResult());
+                            } else {
+                                Log.w(TAG, "requestReviewFlow failed", task.getException());
+                            }
+                        });
+                    } catch (Exception e) {
+                        Log.w(TAG, "in-app review unavailable", e);
+                    }
+                }
+            });
+        }
+
         /** Открыть страницу приложения в Google Play (кнопка «Обновить»). */
         @JavascriptInterface
         public void openStore() {
