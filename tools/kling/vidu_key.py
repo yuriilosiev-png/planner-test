@@ -12,6 +12,15 @@ pr = subprocess.run(['ffprobe','-v','error','-select_streams','v','-show_entries
 s0 = json.loads(pr.stdout)['streams'][0]; w, h = s0['width'], s0['height']
 raw = subprocess.run(['ffmpeg','-v','error','-i',o.src,'-f','rawvideo','-pix_fmt','rgb24','-'], capture_output=True).stdout
 fr = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3)
+# Проверка: персонаж не должен касаться краёв кадра (иначе рука/кулак обрезаны).
+_hits = []
+for _i in range(len(fr)):
+    _f = fr[_i].astype(np.int16)
+    _fg = lambda a: int(((np.minimum(a[..., 0], a[..., 2]) - a[..., 1]) < 150).sum())
+    if _fg(_f[:, :3]) + _fg(_f[:, -3:]) + _fg(_f[:3]) > 20: _hits.append(_i)
+if _hits:
+    print('ВНИМАНИЕ: персонаж выходит за край кадра в', len(_hits), 'кадрах (', _hits[0], '...', _hits[-1], ').',
+          'Ролик лучше переделать со стартовым кадром *-base-wide.png.')
 wx0, wy0, wx1, wy1 = map(int, o.wm.split(','))
 
 def key(f):
