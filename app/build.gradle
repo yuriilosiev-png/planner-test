@@ -33,6 +33,8 @@
 //   - versionCode=19, versionName="1.7.10": быстрый запуск из копии на телефоне;
 //     по замечаниям Play Console — R8 (proguard-rules.pro) и edge-to-edge без
 //     setStatusBarColor/setNavigationBarColor (тема PlannerTheme, WindowCompat).
+//   - versionCode=21, versionName="1.7.12": androidx.fragment 1.8.6 и activity 1.10.1
+//     вместо устаревших транзитивных 1.1.0/1.0.0 (предупреждение Play «SDK устарел»).
 // 1.8 зарезервирован под миграцию на OnBackInvokedCallback (см. комментарий
 // enableOnBackInvokedCallback в AndroidManifest.xml) — поэтому здесь 1.7.x.
 // Тулчейн (compileSdk 36, minSdk 24, target 36, AGP 8.9.1, Gradle 8.11.1) — как в
@@ -66,8 +68,8 @@ android {
         buildConfigField "String", "PAGES_PATH", plannerTest ? '"/planner-test/"' : '"/planner/"'
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 20
-        versionName "1.7.11"
+        versionCode 21
+        versionName "1.7.12"
     }
     signingConfigs {
         // Тестовая сборка подписывается своим ключом app/test.jks — он лежит только
