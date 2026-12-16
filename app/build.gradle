@@ -126,4 +126,9 @@ dependencies {
     implementation 'com.google.firebase:firebase-analytics'
     // Встроенное окно оценки Google Play (In-App Review), 1.7.10
     implementation 'com.google.android.play:review:2.0.2'
+    // Play Console (15.12.2026): «SDK устарел» — androidx.fragment 1.1.0 и
+    // androidx.activity 1.0.0 приходят транзитивно (play-services/Firebase).
+    // Явные новые версии перекрывают старые.
+    implementation 'androidx.fragment:fragment:1.8.6'
+    implementation 'androidx.activity:activity:1.10.1'
 }

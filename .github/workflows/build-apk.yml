@@ -97,6 +97,12 @@ jobs:
           EOF
           echo "adaptive icon:"; cat app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 
+      # Проверка версий androidx.fragment/activity (предупреждение Play «SDK устарел»).
+      - name: Check fragment/activity versions
+        run: gradle :app:dependencies --configuration releaseRuntimeClasspath --no-daemon | grep -E "androidx\.(fragment|activity):" | sort -u || true
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+
       # APK — для прямой установки на телефон (быстрый тест).
       - name: Build release APK
         run: gradle assembleRelease --no-daemon
