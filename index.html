@@ -6267,9 +6267,10 @@ var HP_VID = !/\/planner-test\//.test(location.pathname) ? {} : {
   // genie wave, celebrate — Hailuo 2.0 по подписке (коммерческое использование разрешено).
   // pad:[L,T,R] — холст ролика шире базового кадра 550×920 на L/R слева/справа и T сверху
   // (локти/руки выходят за силуэт); ролик растягивается за рамку фигуры в том же масштабе.
-  genie:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5920, pad:[120,100,120]}, celebrate:{f:'v-celebrate', ms:5920, pad:[120,100,120]}, show_check:{f:'v-thumb', ms:5000, pad:[120,100,120]}, thumbs_up:{f:'v-thumb', ms:5000, pad:[120,100,120]}, shrug:{f:'v-shrug', ms:5920, pad:[120,100,120]}, hand_on_chin:{f:'v-think', ms:5920, pad:[120,100,120]}, shake_head:{f:'v-tsk', ms:5920, pad:[120,100,120]}, point_up:{f:'v-idea', ms:5920, pad:[120,100,120]} } }
+  genie:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5920, pad:[120,100,120]}, celebrate:{f:'v-celebrate', ms:5920, pad:[120,100,120]}, show_check:{f:'v-thumb', ms:5000, pad:[120,100,120]}, thumbs_up:{f:'v-thumb', ms:5000, pad:[120,100,120]}, shrug:{f:'v-shrug', ms:5920, pad:[120,100,120]}, hand_on_chin:{f:'v-think', ms:5920, pad:[120,100,120]}, shake_head:{f:'v-tsk', ms:5920, pad:[120,100,120]}, point_up:{f:'v-idea', ms:5920, pad:[120,100,120]}, angry:{f:'v-angry', ms:5920, pad:[120,100,120]} } }
 };
 var hpVidCache = {};
+function hpHasClip(g){ const vd=HP_VID[state.coach]; return !!(vd && vd.clips[g]); }
 var HP_VID_POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';   // прозрачная заглушка вместо серого значка «play»
 function hpVidLoad(p){
   const vd=HP_VID[p]; if(!vd) return;
@@ -6416,6 +6417,8 @@ const HP_GEST = {
   shrug:       {pose:{nadia:'shrug'}, mv:'shrug'},
   hand_on_chin:{pose:'think', mv:'tilt'},
   celebrate:   {pose:{nadia:'celebrate', genie:'proud', guru:'happy', coach:'happy'}, mv:'hop', st:'confetti', ms:1500},
+  // строгий взгляд, руки на груди: emo 'strict' без жеста и событие «много пропусков» (у кого есть ролик angry)
+  angry:       {pose:{coach:'strict', guru:'stern'}, mv:'shake'},
   signature:   {pose:{nadia:'wink', genie:'sly', guru:'sly', coach:'strict'},
                 mv:{nadia:'pop', genie:'spin', guru:'dip', coach:'shake'},
                 st:{nadia:'spark', genie:'spark', guru:'leaves', coach:'!'}, ms:1800},
@@ -6581,6 +6584,7 @@ const hpChar = (()=>{
     const ev=HP_EV[name]; if(!ev) return false;
     let [emo, g]=ev;
     if(name==='missed' && state.helperStyle==='strict') emo='strict';
+    if(name==='missed' && hpHasClip('angry')){ emo='strict'; g='angry'; }   // Джин сердится: руки на груди
     return emote(emo, g, name==='done' ? .5 : .8, {pri:3});
   }
   return {emote, say, event, figs, preload, stop};
@@ -6949,6 +6953,7 @@ async function hqTurn(text, applied){
 function hqPlay(){
   const g=hq.gest; hq.gest=null;
   if(g && g.g!=='none') hpChar.emote(null, g.g, g.k, {pri:2, delay:350});
+  else if(hq.emo==='strict' && hpHasClip('angry')) hpChar.emote(null, 'angry', .8, {pri:2, delay:350});   // плохо написали — сердитый ролик
   hpChar.emote(hq.emo, null, g && g.k);    // держится 8 с, потом — нейтральное лицо
 }
 function hqFlag(i){
