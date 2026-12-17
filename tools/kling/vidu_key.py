@@ -7,6 +7,7 @@ W, H = 550, 920
 ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('base'); ap.add_argument('out')
 ap.add_argument('--fade', type=int, default=8); ap.add_argument('--wm', default='600,1228,720,1278')
 ap.add_argument('--xf')
+ap.add_argument('--edge', type=int, default=0, help='смягчить N px у краёв исходного кадра (если рука всё же касалась края)')
 ap.add_argument('--pad', help='L,T,R: запас холста вокруг base (жесты шире силуэта); в HP_VID клипу pad:[L,T,R]')
 o = ap.parse_args()
 pr = subprocess.run(['ffprobe','-v','error','-select_streams','v','-show_entries','stream=width,height','-of','json',o.src], capture_output=True, text=True)
@@ -34,6 +35,10 @@ def key(f):
     sp = np.clip(np.minimum(r, b) - g - 40, 0, None) * (1 - a) * 0.6   # despill edges
     r = r - sp; b = b - sp
     a[wy0:wy1, wx0:wx1] = 0
+    if o.edge:
+        rx = np.clip(np.minimum(np.arange(a.shape[1]), a.shape[1]-1-np.arange(a.shape[1])) / o.edge, 0, 1)
+        ry = np.clip(np.arange(a.shape[0]) / o.edge, 0, 1)
+        a = a * rx[None, :] * ry[:, None]
     rgb = np.stack([r, g, b], -1).clip(0, 255).astype(np.uint8)
     return np.dstack([rgb, (a*255).astype(np.uint8)])
 
