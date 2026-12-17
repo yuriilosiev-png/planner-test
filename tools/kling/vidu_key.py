@@ -7,6 +7,7 @@ W, H = 550, 920
 ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('base'); ap.add_argument('out')
 ap.add_argument('--fade', type=int, default=8); ap.add_argument('--wm', default='600,1228,720,1278')
 ap.add_argument('--xf')
+ap.add_argument('--stab', action='store_true', help='держать лампу на месте: сдвигать кадр так, чтобы низ фигуры совпадал с кадром 0')
 ap.add_argument('--edge', type=int, default=0, help='смягчить N px у краёв исходного кадра (если рука всё же касалась края)')
 ap.add_argument('--pad', help='L,T,R: запас холста вокруг base (жесты шире силуэта); в HP_VID клипу pad:[L,T,R]')
 o = ap.parse_args()
@@ -78,8 +79,24 @@ if o.pad:   # холст шире base: тот же масштаб, сдвиг �
     bp = np.zeros((H, W, 4), np.float32); bp[pt:, pl:pl + base.shape[1]] = base; base = bp
 shutil.rmtree(o.out, ignore_errors=True); os.makedirs(o.out)
 n = len(fr); out = []
+def anchor(al):   # низ фигуры (лампа): нижняя строка и центр по x в полосе 60 px над ней
+    ys, xs = np.where(al > 128); y1 = ys.max(); m = ys > y1 - 60
+    return xs[m].mean(), y1
+A0 = None
 for i in range(n):
-    out.append(place(key(fr[i]), s, sx0, sy0))
+    k = key(fr[i])
+    if o.stab:
+        ax, ay = anchor(k[..., 3])
+        if A0 is None: A0 = (ax, ay)
+        dx, dy = int(round(A0[0] - ax)), int(round(A0[1] - ay))
+        if dx or dy:
+            k = np.roll(k, (dy, dx), (0, 1))
+            if dy > 0: k[:dy] = 0
+            if dy < 0: k[dy:] = 0
+            if dx > 0: k[:, :dx] = 0
+            if dx < 0: k[:, dx:] = 0
+        if abs(dx) + abs(dy) > 3 and i % 10 == 0: print('stab', i, dx, dy)
+    out.append(place(k, s, sx0, sy0))
 def blend(x, y, t):   # premultiplied blend x->y
     ax, ay = x[...,3:]/255, y[...,3:]/255
     a = ax*(1-t) + ay*t
