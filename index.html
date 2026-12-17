@@ -6265,7 +6265,9 @@ const HP = {
 var HP_VID = !/\/planner-test\//.test(location.pathname) ? {} : {
   nadia:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5050}, show_check:{f:'v-write', ms:5050}, celebrate:{f:'v-celebrate', ms:5050}, shrug:{f:'v-shrug', ms:5050} } },
   // genie wave, celebrate — Hailuo 2.0 по подписке (коммерческое использование разрешено).
-  genie:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5920}, celebrate:{f:'v-celebrate', ms:5920} } }
+  // pad:[L,T,R] — холст ролика шире базового кадра 550×920 на L/R слева/справа и T сверху
+  // (локти/руки выходят за силуэт); ролик растягивается за рамку фигуры в том же масштабе.
+  genie:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5920}, celebrate:{f:'v-celebrate', ms:5920, pad:[120,100,120]} } }
 };
 var hpVidCache = {};
 var HP_VID_POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';   // прозрачная заглушка вместо серого значка «play»
@@ -6438,7 +6440,7 @@ const hpChar = (()=>{
     HP[p].emos.forEach(e=>hpBlinkLoad(p+'-'+e));
   }
   // видео-жест поверх стоящей фигуры: картинку прячем, только когда ролик реально пошёл
-  function vidPlay(w, key){
+  function vidPlay(w, key, pad){
     const g=w.querySelector('.hp-g'), img=imgOf(w); if(!g || !img) return;
     g.querySelectorAll('video.hp-vid:not(.hp-idle)').forEach(v=>v.remove());
     const src=hpVidCache[key]; if(src===null) return;
@@ -6448,6 +6450,8 @@ const hpChar = (()=>{
     // пока ролик не пошёл — он невидим, иначе WebView рисует серую заглушку с кнопкой «play»
     v.poster=HP_VID_POSTER; v.style.opacity='0';   // opacity, не visibility: невидимый ролик браузер может не запустить
     v.src=(src && src!=='…') ? src : 'coach/'+key+'.webm';
+    if(pad){ const [L,T,R]=pad, BW=550, BH=920;
+      Object.assign(v.style,{left:(-L/BW*100)+'%', top:(-T/BH*100)+'%', width:((BW+L+R)/BW*100)+'%', height:((BH+T)/BH*100)+'%'}); }
     const end=()=>{
       if(idle && idle.isConnected){ idle.style.visibility=''; try{ idle.currentTime=0; idle.play(); }catch(e){} }
       else img.style.visibility='';
@@ -6515,7 +6519,7 @@ const hpChar = (()=>{
     let ms=clip ? clip.ms+200 : (def.ms||1300), pose=vd ? null : pick(def.pose,p,null), mv=clip ? null : pick(def.mv,p,null), red=reduce();
     ws.forEach(w=>{
       if(pose){ drawImg(w, p+'-'+pose); w.dataset.pose=pose; }
-      if(clip) vidPlay(w, p+'-'+clip.f);
+      if(clip) vidPlay(w, p+'-'+clip.f, clip.pad);
       if(red) return;
       const g=w.querySelector('.hp-g');
       if(g && mv){ g.className='hp-g'; void g.offsetWidth; g.className='hp-g g-'+mv; g.style.setProperty('--k', x.k); }

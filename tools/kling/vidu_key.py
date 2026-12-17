@@ -7,6 +7,7 @@ W, H = 550, 920
 ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('base'); ap.add_argument('out')
 ap.add_argument('--fade', type=int, default=8); ap.add_argument('--wm', default='600,1228,720,1278')
 ap.add_argument('--xf')
+ap.add_argument('--pad', help='L,T,R: запас холста вокруг base (жесты шире силуэта); в HP_VID клипу pad:[L,T,R]')
 o = ap.parse_args()
 pr = subprocess.run(['ffprobe','-v','error','-select_streams','v','-show_entries','stream=width,height','-of','json',o.src], capture_output=True, text=True)
 s0 = json.loads(pr.stdout)['streams'][0]; w, h = s0['width'], s0['height']
@@ -65,6 +66,11 @@ else:
     s, sx0, sy0 = best[1]
     print('--xf %.4f,%.2f,%.2f  alpha err %.2f' % (s, sx0, sy0, best[0]))
 
+if o.pad:   # холст шире base: тот же масштаб, сдвиг на L,T
+    pl, pt, pr_ = map(int, o.pad.split(','))
+    W, H = W + pl + pr_, H + pt
+    sx0 -= pl / s; sy0 -= pt / s
+    bp = np.zeros((H, W, 4), np.float32); bp[pt:, pl:pl + base.shape[1]] = base; base = bp
 shutil.rmtree(o.out, ignore_errors=True); os.makedirs(o.out)
 n = len(fr); out = []
 for i in range(n):
@@ -83,4 +89,7 @@ for j in range(F):                       # end: clip -> base
 out[0] = base.copy(); out[-1] = base.copy()
 for i, x in enumerate(out):
     Image.fromarray(x.clip(0,255).astype(np.uint8), 'RGBA').save(f'{o.out}/{i:04d}.png')
-print(n, 'frames written')
+print(n, 'frames written', W, 'x', H)
+_a = np.stack([x[..., 3] for x in out]) > 40
+_c = _a.any(0); _ys, _xs = np.where(_c)
+print('запас холста L R T B:', _xs.min(), W - 1 - _xs.max(), _ys.min(), H - 1 - _ys.max(), '(0 = обрезано краем холста)')
