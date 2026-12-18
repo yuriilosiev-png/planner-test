@@ -6263,6 +6263,8 @@ const HP = {
 // Видео-персонажи пока только в planner-test, пока не готовы все четверо
 // В проде (/planner/) — обычные картинки. Джин: idle + wave (wave из Vidu Q4, обработка tools/kling/vidu_key.py).
 var HP_VID = !/\/planner-test\//.test(location.pathname) ? {} : {
+  // coach (Макс) — Hailuo 2.0; talk играет, пока помощник печатает ответ
+  coach:{ base:'v-base', idle:'v-idle', clips:{ talk:{f:'v-talk', ms:5920, pad:[120,100,120]} } },
   // guru — Hailuo 2.0 по подписке; v-base из первого кадра idle (tools/kling/make_vbase.py)
   guru:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5920, pad:[120,100,120]}, celebrate:{f:'v-celebrate', ms:5920, pad:[120,100,120]}, show_check:{f:'v-thumb', ms:5920, pad:[120,100,120]}, thumbs_up:{f:'v-thumb', ms:5920, pad:[120,100,120]}, shrug:{f:'v-shrug', ms:5920, pad:[120,100,120]}, e_proud:{f:'v-proud', ms:5920, pad:[120,100,120]}, e_sad:{f:'v-sad', ms:5920, pad:[120,180,120]}, e_stern:{f:'v-scold', ms:5920, pad:[120,100,120]}, angry:{f:'v-stern', ms:5920, pad:[120,100,120]}, e_think:{f:'v-think', ms:5920, pad:[120,100,120]}, hand_on_chin:{f:'v-think', ms:5920, pad:[120,100,120]}, e_sly:{f:'v-sly', ms:5920, pad:[120,100,120]} } },
   nadia:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5050}, show_check:{f:'v-write', ms:5050}, celebrate:{f:'v-celebrate', ms:5050}, shrug:{f:'v-shrug', ms:5050} } },
@@ -6428,7 +6430,7 @@ const HP_GEST = {
   hand_on_chin:{pose:'think', mv:'tilt'},
   celebrate:   {pose:{nadia:'celebrate', genie:'proud', guru:'happy', coach:'happy'}, mv:'hop', st:'confetti', ms:1500},
   // ролики-эмоции (e_*): играют на выражение лица от ИИ, если жеста нет — см. hpEmoClip()
-  e_strict:{}, e_proud:{}, e_sad:{}, e_sly:{}, e_stern:{}, e_think:{},
+  talk:{}, e_strict:{}, e_proud:{}, e_sad:{}, e_sly:{}, e_stern:{}, e_think:{},
   // строгий взгляд, руки на груди: emo 'strict' без жеста и событие «много пропусков» (у кого есть ролик angry)
   angry:       {pose:{coach:'strict', guru:'stern'}, mv:'shake'},
   signature:   {pose:{nadia:'wink', genie:'sly', guru:'sly', coach:'strict'},
@@ -6583,6 +6585,7 @@ const hpChar = (()=>{
     const step=Math.max(12, Math.min(28, 3200/text.length));
     let i=0;
     if(mouth) img.dataset.talking='1';
+    if(hpHasClip('talk') && !(cur && cur.ws.some(w=>w.isConnected))) play({g:'talk', k:.5, pri:1});   // видео-персонаж говорит
     const chat=el.closest('.hq-chat');
     talkT=setInterval(()=>{
       if(!el.isConnected){ clearInterval(talkT); if(img){ delete img.dataset.talking; if(img.dataset.k===key && c) img.src=c.o; } return; }
