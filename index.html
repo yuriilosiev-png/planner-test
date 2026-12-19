@@ -6267,7 +6267,7 @@ var HP_VID = !/\/planner-test\//.test(location.pathname) ? {} : {
   coach:{ base:'v-base', idle:'v-idle', clips:{ talk:{f:'v-talk', ms:5920, pad:[120,100,120]}, wave:{f:'v-wave', ms:4420, pad:[120,100,120]}, celebrate:{f:'v-celebrate', ms:5920, pad:[120,100,120]}, show_check:{f:'v-thumb', ms:5920, pad:[120,100,120]}, thumbs_up:{f:'v-thumb', ms:5920, pad:[120,100,120]}, e_sly:{f:'v-sly', ms:2040, pad:[120,100,120]}, e_proud:{f:'v-proud', ms:5920, pad:[120,100,120]}, e_sad:{f:'v-sad', ms:5920, pad:[120,100,120]}, e_strict:{f:'v-hurt', ms:5920, pad:[120,100,120]}, angry:{f:'v-warn', ms:5920, pad:[120,100,120]}, e_think:{f:'v-think', ms:5920, pad:[120,100,120]}, hand_on_chin:{f:'v-think', ms:5920, pad:[120,100,120]} } },
   // guru — Hailuo 2.0 по подписке; v-base из первого кадра idle (tools/kling/make_vbase.py)
   guru:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5920, pad:[120,100,120]}, celebrate:{f:'v-celebrate', ms:5920, pad:[120,100,120]}, show_check:{f:'v-thumb', ms:5920, pad:[120,100,120]}, thumbs_up:{f:'v-thumb', ms:5920, pad:[120,100,120]}, shrug:{f:'v-shrug', ms:5920, pad:[120,100,120]}, e_proud:{f:'v-proud', ms:5920, pad:[120,100,120]}, e_sad:{f:'v-sad', ms:5920, pad:[120,180,120]}, e_stern:{f:'v-scold', ms:5920, pad:[120,100,120]}, angry:{f:'v-stern', ms:5920, pad:[120,100,120]}, e_think:{f:'v-think', ms:5920, pad:[120,100,120]}, hand_on_chin:{f:'v-think', ms:5920, pad:[120,100,120]}, e_sly:{f:'v-sly', ms:5920, pad:[120,100,120]} } },
-  nadia:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5050}, show_check:{f:'v-write', ms:5050}, celebrate:{f:'v-celebrate', ms:5050}, shrug:{f:'v-shrug', ms:5050}, e_think:{f:'v-think', ms:5920, pad:[120,100,120]}, hand_on_chin:{f:'v-think', ms:5920, pad:[120,100,120]} } },
+  nadia:{ base:'v-base', idle:'v-idle', clips:{ wave:{f:'v-wave', ms:5050}, show_check:{f:'v-write', ms:5050}, celebrate:{f:'v-celebrate', ms:5050}, shrug:{f:'v-shrug', ms:5050}, e_think:{f:'v-think', ms:5920, pad:[120,100,120]}, hand_on_chin:{f:'v-think', ms:5920, pad:[120,100,120]}, idle_alt:{f:'v-glasses', ms:5920, pad:[120,100,120]} } },
   // genie wave, celebrate — Hailuo 2.0 по подписке (коммерческое использование разрешено).
   // pad:[L,T,R] — холст ролика шире базового кадра 550×920 на L/R слева/справа и T сверху
   // (локти/руки выходят за силуэт); ролик растягивается за рамку фигуры в том же масштабе.
@@ -6282,6 +6282,12 @@ function hpEmoClip(p, emo){
   if(i==='sig') i=HP[p].sig;
   return vd.clips['e_'+i] ? 'e_'+i : null;
 }
+// ожидание с разнообразием: у кого есть clips.idle_alt — изредка (раз в ~40 с) играет вместо простого дыхания
+setInterval(()=>{
+  if(document.hidden || !hpHasClip('idle_alt') || Math.random()<.5) return;
+  if(!document.querySelector('video.hp-idle') || document.querySelector('video.hp-vid:not(.hp-idle)')) return;
+  try{ hpChar.emote(null, 'idle_alt', .3, {pri:0}); }catch(e){}
+}, 20000);
 function hpHasClip(g){ const vd=HP_VID[state.coach]; return !!(vd && vd.clips[g]); }
 var HP_VID_POSTER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';   // прозрачная заглушка вместо серого значка «play»
 function hpVidLoad(p){
@@ -6430,7 +6436,7 @@ const HP_GEST = {
   hand_on_chin:{pose:'think', mv:'tilt'},
   celebrate:   {pose:{nadia:'celebrate', genie:'proud', guru:'happy', coach:'happy'}, mv:'hop', st:'confetti', ms:1500},
   // ролики-эмоции (e_*): играют на выражение лица от ИИ, если жеста нет — см. hpEmoClip()
-  talk:{}, e_strict:{}, e_proud:{}, e_sad:{}, e_sly:{}, e_stern:{}, e_think:{},
+  talk:{}, idle_alt:{}, e_strict:{}, e_proud:{}, e_sad:{}, e_sly:{}, e_stern:{}, e_think:{},
   // строгий взгляд, руки на груди: emo 'strict' без жеста и событие «много пропусков» (у кого есть ролик angry)
   angry:       {pose:{coach:'strict', guru:'stern'}, mv:'shake'},
   signature:   {pose:{nadia:'wink', genie:'sly', guru:'sly', coach:'strict'},
