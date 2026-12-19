@@ -15,7 +15,7 @@
 
    Версию CACHE всё равно меняем при релизе, чтобы очистить старый кэш иконок. */
 
-const CACHE = 'planner-v4-a1a21df7';
+const CACHE = 'planner-v4-61404ef2';
 const ASSETS = [
   './manifest.json',
   './icon-192.png',
