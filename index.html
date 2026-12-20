@@ -6775,8 +6775,9 @@ function hpPoke(inChat){
   const bub=inChat ? null : document.querySelector('.hp-bub');
   const vd=HP_VID[p];
   if(vd){
-    // по очереди все готовые ролики: машет → записывает → сочувствует → радуется
-    const gs=['wave','show_check','shrug','celebrate'].filter(g=>vd.clips[g]);
+    // по очереди ВСЕ ролики персонажа (жесты и эмоции), каждый файл один раз; приветствие первым
+    const seen={}, gs=['wave', ...Object.keys(vd.clips)].filter(g=>{ const c=vd.clips[g];
+      if(!c || g==='talk' || seen[c.f]) return false; seen[c.f]=1; return true; });
     if(gs.length){
       if(bub) bub.textContent=hpLine(['hello','pick'][hpPokeN%2],p,null,'poke'+hpPokeN);
       hpChar.emote(null, gs[(hpPokeN-1)%gs.length], .8, {pri:3});
