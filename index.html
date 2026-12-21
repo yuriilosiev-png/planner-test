@@ -6974,8 +6974,27 @@ async function hqTurn(text, applied){
   hq.step=ask; hqRender(); hqPlay();
 }
 /* этап 1: новая реплика AI — жест по смыслу; печать с «говорящим» ртом — в hqRender */
+/* Грубость пользователю: ИИ (Llama) часто отвечает на неё улыбкой, поэтому ловим сами по короткому
+   списку и включаем строгий ролик/лицо независимо от ответа ИИ. Корни слов — 6 языков приложения. */
+const HP_RUDE_STEM = ['дурак','дурачок','дурачин','идиот','тупая','тупой','тупица','тупорыл','дебил','кретин','урод','придур','сволоч','тварь','мраз','говн','дерьм','сучк','сучар','бляд','блят','хуй','хуе','хуё','хуя','херн','пизд','ебан','ёбан','ебал','ебат','заебал','заткнись','отвали','шлюх','гнид',
+  'idiot','stupid','moron','fuck','bullshit','bitch','bastard','asshole','retard','imbecil','imbécil','estupid','estúpid','mierda','joder','cabron','cabrón','gilipollas','caralho','otario','otário','scheiss','scheiß','arschloch','verpiss','connard','connasse','debile','débile','putain','crétin','cretin'];
+const HP_RUDE_WORD = ['дура','дуры','дурой','дуре','дуру','сука','суки','сукой','бля','чмо','лох','лохушка','козел','козёл','shit','dumb','loser','puta','burro','burra','merda','porra','dumm','blöd','depp','merde','idiota'];
+const HP_RUDE_PHRASE = [/иди\s+(нах|в\s+жоп|в\s+пизд|к\s+ч[её]рт)/, /иди\s+ты\b|иди\s+ты\s/, /пош[её]л\s+(нах|в\s+жоп|ты)/, /shut\s+up/, /c[aá]llate/, /cala\s+a\s+boca/, /halt\s+die\s+klappe/, /ta\s+gueule/, /ferme[\s-]la/];
+function hpIsRude(v){
+  const s=String(v||'').toLowerCase().trim();
+  if(/^(я|мне|меня)\s|^(i|i'm|im|yo|eu|ich|je)\s/.test(s)) return false;   // ругает себя — это не грубость к помощнику
+  if(HP_RUDE_PHRASE.some(r=>r.test(s))) return true;
+  return s.split(/[^\p{L}]+/u).some(w=>w.length>1 && (HP_RUDE_WORD.includes(w) || (w.length>3 && HP_RUDE_STEM.some(st=>w.startsWith(st)))));
+}
 function hqPlay(){
   const g=hq.gest; hq.gest=null;
+  if(hq.rude){   // грубость: строгий ролик/лицо вместо того, что выбрал ИИ
+    hq.rude=false; hq.emo='strict';
+    const ec=hpEmoClip(state.coach,'strict');
+    hpChar.emote(null, ec || 'shake_head', .9, {pri:3, delay:350});
+    hpChar.emote('strict', null, .9);
+    return;
+  }
   if(g && g.g!=='none') hpChar.emote(null, g.g, g.k, {pri:2, delay:350});
   hpChar.emote(hq.emo, null, g && g.k);    // держится 8 с, потом — нейтральное лицо
 }
@@ -7105,6 +7124,7 @@ function hqSend(){
   if(hq.busy) return;
   track('helper_message', {mode:hq.mode||''});
   let v=String(el.value).trim(), shown=v;
+  hq.rude=hpIsRude(v);
   if(hq.mode==='script' && hq.wasAI && Date.now()-(hq.aiFailAt||0)>20000 && hq.step!=='sum'){ hq.mode='ai'; hq.slyN=0; }   // повторная попытка AI
   hqSnap();
   if(hq.step==='num'){ const u=document.getElementById('hqUnit').value; if(u && (hq.mode!=='ai' || /^[\d\s.,]+$/.test(v))) hq.g.unit=u; if(/^[\d\s.,]+$/.test(v) && u) shown=v+' '+u; }
