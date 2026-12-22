@@ -330,7 +330,7 @@ async function callAnthropic(env, model, sys, user, ms) {
     const r = await timed('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-api-key': env.ANTHROPIC_KEY, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model, max_tokens: 700, temperature: 0.7, system: sys, messages: [{ role: 'user', content: user }] })
+      body: JSON.stringify({ model, max_tokens: 700, system: sys, messages: [{ role: 'user', content: user }] })
     }, ms);
     if (!r.ok) { console.log('anthropic', model, r.status, (await r.text()).slice(0, 300)); return { status: r.status }; }
     const j = await r.json();
