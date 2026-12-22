@@ -6887,7 +6887,7 @@ async function hpAI(path, body){
   const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(), 25000);
   try{
     const res=await fetch(HP_AI_URL+path, {method:'POST', signal:ctl.signal, headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(Object.assign({lang:curLang(), persona:state.coach, style:state.helperStyle, model:state.helperAI, device:hpDev(), cv:3}, body))});
+      body:JSON.stringify(Object.assign({lang:curLang(), persona:state.coach, style:state.helperStyle, model:state.helperAI, device:hpDev(), cv:(/\/planner-test\//.test(location.pathname)?4:3)}, body))});
     hpAIErr=res.status;
     if(res.status===429){ if(!hpAILimitShown){ hpAILimitShown=true; toast(t('hp.aiLimit')); } return null; }
     const j=await res.json().catch(()=>null);

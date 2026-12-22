@@ -357,7 +357,7 @@ async function callGroq(env, model, sys, user, ms) {
     return { out, model };
   } catch (e) { console.log('groq error', model, String(e).slice(0, 200)); return { status: 0 }; }
 }
-/* Платные внешние модели (Anthropic, Groq) — только для клиентов cv>=3 (planner-test / 1.7.9+).
+/* Платные внешние модели (Anthropic, Groq) — только для клиентов cv>=4 (planner-test, с v16).
    Прод 1.7.8 (cv<=2) остаётся на Workers AI, как написано в его политике конфиденциальности. */
 async function gemini(env, sys, user, cv) {
   const models = (env.MODEL || DEF_MODELS).split(',').map(s => s.trim()).filter(Boolean);
@@ -367,7 +367,7 @@ async function gemini(env, sys, user, cv) {
     if (left < 2500) break;                               // не успеем — пусть приложение уйдёт на сценарий
     const ms = Math.min(STEP_MS, left);
     let r;
-    if ((m.startsWith('an:') || m.startsWith('gq:')) && !(cv >= 3)) continue;
+    if ((m.startsWith('an:') || m.startsWith('gq:')) && !(cv >= 4)) continue;   // v16: платные — только planner-test (cv 4)
     if (m.startsWith('an:')) r = await callAnthropic(env, m.slice(3), sys, user, ms);
     else if (m.startsWith('gq:')) r = await callGroq(env, m.slice(3), sys, user, ms);
     else if (m.startsWith('cf:')) r = await Promise.race([callCF(env, m.slice(3), sys, user),
@@ -496,7 +496,7 @@ export default {
     const url = new URL(req.url);
     const c = cors(req.headers.get('Origin'), env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: c.h });
-    if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'planner-ai', v: 15 }, 200, c.h);
+    if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'planner-ai', v: 16 }, 200, c.h);
     if (req.method !== 'POST') return json({ error: 'method' }, 405, c.h);
     if (!c.ok) return json({ error: 'origin' }, 403, c.h);
 
