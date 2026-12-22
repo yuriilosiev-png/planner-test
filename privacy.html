@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Planner — Политика конфиденциальности / Privacy Policy</title>
-<meta name="description" content="Privacy policy for Planner (com.losev.planner). No accounts, no analytics, no ads. Your data stays on your device.">
+<meta name="description" content="Privacy policy for Planner (com.losev.planner). No accounts, no ads. Your goals and tasks stay on your device; anonymous usage statistics via Google Analytics for Firebase.">
 <style>
   :root{
     --bg:#eef2f8; --surface:#ffffff; --ink:#141821; --muted:#5a6478;
@@ -76,7 +76,7 @@
 <header>
   <span class="badge">Planner · com.losev.planner</span>
   <h1 id="pageTitle">Политика конфиденциальности</h1>
-  <p class="sub" id="pageDate">Действует с: 27.07.2026 · Последнее обновление: 28.11.2026</p>
+  <p class="sub" id="pageDate">Действует с: 27.07.2026 · Последнее обновление: 22.12.2026</p>
   <div class="langbar">
     <button id="btnRu" class="on" onclick="setLang('ru')">Русский</button>
     <button id="btnEn" onclick="setLang('en')">English</button>
@@ -86,11 +86,12 @@
 <!-- ============ RU ============ -->
 <main id="ru">
   <p class="keypoint">
-    Коротко: <strong>Planner не собирает ваши данные.</strong> Нет регистрации, нет аккаунта,
-    нет аналитики и рекламы. Цели, задачи, события и история остаются на вашем устройстве,
-    разработчик к ним доступа не имеет. Исключение одно и по вашему выбору — AI-помощник:
+    Коротко: <strong>ваши записи остаются у вас.</strong> Нет регистрации, нет аккаунта,
+    нет рекламы. Цели, задачи, события и история остаются на вашем устройстве,
+    разработчик к ним доступа не имеет. С версии 1.7.11 приложение отправляет обезличенную
+    статистику использования (без содержания записей) — см. «Статистика использования». Исключение одно и по вашему выбору — AI-помощник:
     если он включён, ваши сообщения помощнику и краткий список ваших записей отправляются
-    для обработки модели AI через серверы Cloudflare (подробно — в разделе «AI-помощник»).
+    для обработки модели AI (Claude от Anthropic, запасные — модели на серверах Cloudflare; подробно — в разделе «AI-помощник»).
   </p>
 
   <h2>Кто отвечает за приложение</h2>
@@ -166,12 +167,16 @@
   </p>
   <p>
     <strong>Куда идут данные.</strong> Запрос уходит на сервер разработчика на платформе
-    Cloudflare Workers (Cloudflare, Inc.). Ответ формирует открытая модель AI в сервисе Cloudflare
-    Workers AI (Cloudflare, Inc.): Llama от Meta, а если она недоступна — Qwen от Alibaba. По правилам Cloudflare содержимое запросов
-    и ответов не используется для обучения моделей и хранится только столько, сколько нужно
-    для ответа. Cloudflare, как любой сервер, видит технические данные запроса (IP-адрес сервера, время).
-    Других получателей у этих данных нет.
-    Built with Llama.
+    Cloudflare Workers (Cloudflare, Inc.). Сервер передаёт его модели AI и возвращает ответ в приложение.
+    Основная модель — <strong>Claude от Anthropic</strong> (Anthropic PBC, через Claude API).
+    Если она недоступна, отвечает открытая модель в сервисе Cloudflare Workers AI (Cloudflare, Inc.):
+    Llama от Meta или Qwen от Alibaba. Anthropic и Cloudflare обрабатывают данные по поручению
+    разработчика и не используют содержимое запросов и ответов для обучения моделей.
+    Anthropic автоматически удаляет запросы и ответы в течение 30 дней; дольше — только если
+    запрос отмечен как нарушающий правила использования Anthropic или этого требует закон.
+    Cloudflare хранит содержимое только столько, сколько нужно для ответа. Как любой сервер,
+    они видят технические данные запроса (IP-адрес сервера, время). Других получателей у этих
+    данных нет. Built with Llama.
   </p>
   <p>
     <strong>Что хранит сервер разработчика.</strong> Разговоры не сохраняются. Хранится только
@@ -210,9 +215,8 @@
   <h2>Уведомления</h2>
   <p>
     Приложение показывает постоянное уведомление со списком задач на сегодня. Оно
-    формируется на устройстве и никуда не отправляется. Push-уведомлений с сервера нет —
-    Firebase и подобные службы в приложении не используются. Уведомление можно выключить
-    в настройках приложения.
+    формируется на устройстве и никуда не отправляется. Push-уведомлений с сервера нет.
+    Уведомление можно выключить в настройках приложения.
   </p>
 
   <h2>Разрешения и зачем они</h2>
@@ -225,11 +229,26 @@
     <tr><td>WRITE_EXTERNAL_STORAGE</td><td>Сохранить файл копии в «Загрузки». Только на Android 9 и старше</td></tr>
   </table>
 
-  <h2>Реклама, аналитика, продажа данных</h2>
+  <h2>Статистика использования (Google Analytics для Firebase)</h2>
   <p>
-    Ничего из перечисленного нет. В приложении не используются рекламные сети, счётчики
-    посещений, системы аналитики и трекеры. Данные не продаются. Третьим лицам данные
-    передаются только в одном случае — при включённом AI-помощнике, как описано выше.
+    Начиная с версии 1.7.11 (декабрь 2026) приложение отправляет в Google Analytics для Firebase
+    сведения о действиях в нём: открыт экран, отмечена задача, создана или достигнута цель
+    (тип цели и способ создания), отправлено сообщение помощнику. Названия и содержание
+    целей, задач и сообщений <strong>не отправляются</strong>. Вместе с событиями Firebase
+    передаёт технические сведения: идентификатор установки приложения, модель и версию Android,
+    язык, страну (определяется по IP-адресу) и время сеансов.
+  </p>
+  <p>
+    Рекламный идентификатор устройства не собирается, данные не используются для рекламы
+    и не продаются. Разработчик видит только сводные отчёты. Данные обрабатывает Google LLC
+    по <a href="https://policies.google.com/privacy">политике конфиденциальности Google</a>
+    и хранит до 14 месяцев. В режиме примера статистика не отправляется.
+  </p>
+
+  <h2>Реклама и продажа данных</h2>
+  <p>
+    Рекламы и рекламных сетей в приложении нет. Данные не продаются. Кроме статистики выше,
+    третьим лицам данные передаются только при включённом AI-помощнике, как описано выше.
   </p>
 
   <h2>Как удалить данные</h2>
@@ -237,13 +256,22 @@
     Данные лежат на устройстве, поэтому удаляются вами и мгновенно: удалите приложение
     либо очистите его данные в настройках телефона. Отдельно проверьте копии, которые
     сделали сами, и, если включён Android Auto Backup, копию в вашем Google Диске.
-    Разговоры с AI-помощником сервер разработчика не сохраняет. Если вы отправляли жалобу
+    Статистика использования удаляется у Google автоматически не позже чем через 14 месяцев;
+    удаление приложения прекращает её сбор. Разговоры с AI-помощником сервер разработчика не сохраняет. Если вы отправляли жалобу
     на ответ и хотите удалить её раньше 90 дней, напишите на почту ниже.
   </p>
 
   <h2>Дети</h2>
   <p>
-    Приложение не адресовано детям младше 13 лет и не собирает данные о них.
+    Приложение предназначено для пользователей от 16 лет. Оно не адресовано детям младше
+    16 лет и сознательно не собирает данные о них.
+  </p>
+  <p>
+    Помощник — это программа с искусственным интеллектом, а не человек; об этом сказано в
+    настройках помощника. Его ответы ограничены темой целей, задач и привычек: он не ведёт
+    романтических и откровенных разговоров и отказывается от неуместных тем. Неподходящий ответ
+    можно отправить разработчику значком ⚑. Разработчик соблюдает применимые законы о защите
+    данных и безопасности несовершеннолетних, в том числе GDPR и COPPA.
   </p>
 
   <h2>Изменения политики</h2>
@@ -259,11 +287,12 @@
 <!-- ============ EN ============ -->
 <main id="en" hidden>
   <p class="keypoint">
-    In short: <strong>Planner does not collect your data.</strong> No sign-up, no account,
-    no analytics, no ads. Your goals, tasks, events and history stay on your device,
-    and the developer has no access to them. There is one exception, and it is your choice:
+    In short: <strong>your records stay with you.</strong> No sign-up, no account,
+    no ads. Your goals, tasks, events and history stay on your device,
+    and the developer has no access to them. Since version 1.7.11 the app sends anonymous
+    usage statistics (never the content of your records) — see “Usage statistics”. There is one exception, and it is your choice:
     the AI helper. When it is on, your messages to the helper and a short list of your records are
-    sent to an AI model through Cloudflare’s servers for processing (details in “AI helper”).
+    sent to an AI model for processing (Claude by Anthropic, with fallback models on Cloudflare’s servers; details in “AI helper”).
   </p>
 
   <h2>Who is responsible</h2>
@@ -333,10 +362,15 @@
     nothing is sent.</p>
   <p>
     <strong>Where the data goes.</strong> The request goes to the developer’s server on Cloudflare
-    Workers (Cloudflare, Inc.). The reply is generated by an open AI model in Cloudflare Workers AI
-    (Cloudflare, Inc.): Llama by Meta, or Qwen by Alibaba if Llama is unavailable. Under Cloudflare’s policy, request and response content is not
-    used to train models and is kept only as long as needed to produce the reply. Like any server,
-    Cloudflare sees technical request data (server IP address, time). Nobody else receives this data. Built with Llama.
+    Workers (Cloudflare, Inc.). The server passes it to an AI model and returns the reply to the app.
+    The main model is <strong>Claude by Anthropic</strong> (Anthropic PBC, via the Claude API).
+    If it is unavailable, an open model in Cloudflare Workers AI (Cloudflare, Inc.) answers:
+    Llama by Meta or Qwen by Alibaba. Anthropic and Cloudflare process the data on the developer’s
+    behalf and do not use request or response content to train models. Anthropic automatically
+    deletes requests and replies within 30 days, keeping them longer only if a request is flagged
+    as violating Anthropic’s usage policy or the law requires it. Cloudflare keeps content only as
+    long as needed to produce the reply. Like any server, they see technical request data (server
+    IP address, time). Nobody else receives this data. Built with Llama.
   </p>
   <p>
     <strong>What the developer’s server keeps.</strong> Conversations are not stored. Only a daily
@@ -373,8 +407,8 @@
   <h2>Notifications</h2>
   <p>
     The app shows a persistent notification listing today's tasks. It is built on the device
-    and never leaves it. There are no server push notifications — Firebase and similar
-    services are not used. The notification can be switched off in the app's settings.
+    and never leaves it. There are no server push notifications.
+    The notification can be switched off in the app's settings.
   </p>
 
   <h2>Permissions and why</h2>
@@ -387,25 +421,49 @@
     <tr><td>WRITE_EXTERNAL_STORAGE</td><td>Save the backup file to Downloads. Android 9 and older only</td></tr>
   </table>
 
-  <h2>Ads, analytics, selling data</h2>
+  <h2>Usage statistics (Google Analytics for Firebase)</h2>
   <p>
-    None of these exist here. The app contains no ad networks, no page counters, no analytics
-    or tracking libraries. Data is not sold. Data is shared with third parties in one case only —
-    when the AI helper is on, as described above.
+    Starting with version 1.7.11 (December 2026), the app sends in-app actions to Google Analytics
+    for Firebase: a screen opened, a task checked off, a goal created or achieved (goal type and how
+    it was created), a message sent to the helper. Titles and content of your goals, tasks and
+    messages are <strong>never sent</strong>. Firebase also sends technical details: an app
+    installation ID, device model and Android version, language, country (derived from the IP
+    address) and session times.
+  </p>
+  <p>
+    The device advertising ID is not collected; the data is not used for advertising and is not
+    sold. The developer sees only aggregated reports. The data is processed by Google LLC under the
+    <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and kept for up to
+    14 months. No statistics are sent in demo mode.
+  </p>
+
+  <h2>Ads and selling data</h2>
+  <p>
+    There are no ads or ad networks in the app. Data is not sold. Apart from the statistics above,
+    data is shared with third parties only when the AI helper is on, as described above.
   </p>
 
   <h2>Deleting your data</h2>
   <p>
     Your data lives on your device, so you delete it yourself and immediately: uninstall the
     app, or clear its data in your phone's settings. Separately, check any backups you made
-    yourself and, if Android Auto Backup is on, the copy in your Google Drive. The developer’s
-    server does not store AI helper conversations. If you sent a report on a reply and want it
+    yourself and, if Android Auto Backup is on, the copy in your Google Drive. Usage statistics
+    are deleted by Google automatically within 14 months; uninstalling the app stops collection.
+    The developer’s server does not store AI helper conversations. If you sent a report on a reply and want it
     deleted before 90 days, write to the email below.
   </p>
 
   <h2>Children</h2>
   <p>
-    The app is not directed at children under 13 and collects no data about them.
+    The app is intended for users aged 16 and over. It is not directed at children under 16 and
+    does not knowingly collect data about them.
+  </p>
+  <p>
+    The helper is an artificial intelligence program, not a person; the helper settings say so.
+    Its replies are limited to goals, tasks and habits: it does not engage in romantic or explicit
+    conversations and declines inappropriate topics. An unsuitable reply can be reported to the
+    developer with the ⚑ icon. The developer complies with applicable data protection and minors’
+    safety laws, including the GDPR and COPPA.
   </p>
 
   <h2>Changes to this policy</h2>
@@ -428,10 +486,10 @@
 <script>
   var TXT = {
     ru:{title:'Политика конфиденциальности',
-        date:'Действует с: 27.07.2026 · Последнее обновление: 28.11.2026',
+        date:'Действует с: 27.07.2026 · Последнее обновление: 22.12.2026',
         foot:'Planner · com.losev.planner<br>Ваши записи остаются на вашем устройстве.'},
     en:{title:'Privacy Policy',
-        date:'Effective from: July 27, 2026 · Last updated: November 28, 2026',
+        date:'Effective from: July 27, 2026 · Last updated: December 22, 2026',
         foot:'Planner · com.losev.planner<br>Your data stays on your device.'}
   };
   function setLang(l){

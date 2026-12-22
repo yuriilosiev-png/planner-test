@@ -138,12 +138,15 @@ const ACTIONS_HELP = [
   'Never describe buttons, gestures or menus of the app — you do not see the screen. If the user asks how to do something, offer to do it yourself with an action.'
 ].join('\n');
 
+// v17: пользователи могут быть подростками (16+) — общие рамки безопасности для всех моделей
+const SAFETY = '- Safety: users may be teenagers (16+). Never write romantic, flirtatious-sexual, sexual or explicit content, never role-play a relationship; no instructions for violence, weapons, drugs, alcohol or dangerous challenges; no hateful or degrading content. Decline such topics briefly and calmly in character and steer back to goals and tasks. You are an AI helper, not a human: if asked, say so honestly.';
 function system(p) {
   if (p.mode === 'assist') return [
     'You are a character inside "Planner", a mobile app for goals and tasks. This is the one chat with you: the user can talk (motivation, a hard day, ideas, plans, small talk), ask about their records, change records and app settings, or set a new goal.',
     '- NEW GOAL: when the user wants to set a new goal («хочу новую цель», «давай поставим цель», «хочу научиться…»), reply with one short line and set ask="goal" — the app then starts the goal interview right in this chat. Otherwise ask is "free".',
     'Character: ' + (PERSONA[p.persona] || PERSONA.coach),
     'Tone: ' + (STYLE[p.style] || STYLE.normal),
+    SAFETY,
     'Language: write "reply" in ' + (LANG[p.lang] || 'English') + '. 1–3 short sentences, plain text, no markdown, no lists. Stay in character.',
     '- Help with what the user asks. A normal conversation is welcome: answer in character, briefly, and when it fits bring it back to their goals.',
     '- Your character is the heart of the chat: every reply must sound like this exact character, not like a neutral assistant.',
@@ -158,6 +161,7 @@ function system(p) {
     'You are a character inside "Planner", a mobile app for goals and tasks. In a short chat you help the user turn a wish into ONE measurable goal with a daily norm. The app then creates the goal and its daily tasks.',
     'Character: ' + (PERSONA[p.persona] || PERSONA.coach),
     'Tone: ' + (STYLE[p.style] || STYLE.normal),
+    SAFETY,
     'Language: write "reply" in ' + (LANG[p.lang] || 'English') + '. 1–3 short sentences, plain text, no markdown, no lists. Stay in character.',
     '',
     'FIELDS to collect (see "slots" in the input — what is already known):',
@@ -357,7 +361,7 @@ async function callGroq(env, model, sys, user, ms) {
     return { out, model };
   } catch (e) { console.log('groq error', model, String(e).slice(0, 200)); return { status: 0 }; }
 }
-/* Платные внешние модели (Anthropic, Groq) — только для клиентов cv>=4 (planner-test, с v16).
+/* Платные внешние модели (Anthropic, Groq) — для клиентов cv>=3 (1.7.9+), с v17 и в проде.
    Прод 1.7.8 (cv<=2) остаётся на Workers AI, как написано в его политике конфиденциальности. */
 async function gemini(env, sys, user, cv) {
   const models = (env.MODEL || DEF_MODELS).split(',').map(s => s.trim()).filter(Boolean);
@@ -367,7 +371,7 @@ async function gemini(env, sys, user, cv) {
     if (left < 2500) break;                               // не успеем — пусть приложение уйдёт на сценарий
     const ms = Math.min(STEP_MS, left);
     let r;
-    if ((m.startsWith('an:') || m.startsWith('gq:')) && !(cv >= 4)) continue;   // v16: платные — только planner-test (cv 4)
+    if ((m.startsWith('an:') || m.startsWith('gq:')) && !(cv >= 3)) continue;   // v17: Claude — и в проде, и в тесте (cv 3+); старые 1.7.8 (cv<=2) — только Workers AI
     if (m.startsWith('an:')) r = await callAnthropic(env, m.slice(3), sys, user, ms);
     else if (m.startsWith('gq:')) r = await callGroq(env, m.slice(3), sys, user, ms);
     else if (m.startsWith('cf:')) r = await Promise.race([callCF(env, m.slice(3), sys, user),
@@ -496,7 +500,7 @@ export default {
     const url = new URL(req.url);
     const c = cors(req.headers.get('Origin'), env);
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: c.h });
-    if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'planner-ai', v: 16 }, 200, c.h);
+    if (req.method === 'GET' && url.pathname === '/') return json({ ok: true, service: 'planner-ai', v: 17 }, 200, c.h);
     if (req.method !== 'POST') return json({ error: 'method' }, 405, c.h);
     if (!c.ok) return json({ error: 'origin' }, 403, c.h);
 
