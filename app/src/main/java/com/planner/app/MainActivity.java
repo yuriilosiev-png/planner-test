@@ -122,6 +122,8 @@ public class MainActivity extends Activity {
     private static final String KEY_LEGACY_DONE = "legacy_offline_store_done";
     /** 1.7.9: индикатор загрузки поверх WebView до первой отрисовки страницы. */
     private ProgressBar loader;
+    /** 1.7.13: реклама AdMob (баннер на «Истории», ролики за сообщения помощника и звёзды). */
+    AdsManager ads;
     private void hideLoader() {
         if (loader != null && loader.getVisibility() != View.GONE) loader.setVisibility(View.GONE);
     }
@@ -191,7 +193,26 @@ public class MainActivity extends Activity {
         loader.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#8b93a3")));
         int sz = (int) (44 * getResources().getDisplayMetrics().density);
         root.addView(loader, new FrameLayout.LayoutParams(sz, sz, Gravity.CENTER));
-        setContentView(root);
+        // 1.7.13: снизу место под баннер рекламы. Пока баннер скрыт, страница занимает
+        // весь экран, как раньше. Видимый баннер встаёт над системной панелью навигации.
+        android.widget.LinearLayout outer = new android.widget.LinearLayout(this);
+        outer.setOrientation(android.widget.LinearLayout.VERTICAL);
+        outer.setBackgroundColor(Color.parseColor("#0f1115"));
+        outer.addView(root, new android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        final FrameLayout bannerBox = new FrameLayout(this);
+        bannerBox.setVisibility(View.GONE);
+        bannerBox.setBackgroundColor(Color.parseColor("#0f1115"));
+        ViewCompat.setOnApplyWindowInsetsListener(bannerBox, (v, insets) -> {
+            int nb = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+            boolean kb = insets.isVisible(WindowInsetsCompat.Type.ime());
+            v.setPadding(0, 0, 0, kb ? 0 : nb);
+            return insets;
+        });
+        outer.addView(bannerBox, new android.widget.LinearLayout.LayoutParams(
+            android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT));
+        setContentView(outer);
+        ads = new AdsManager(this, bannerBox, this::callJs);
 
         // ---- КЛАВИАТУРА (1.7.8) ----
         // При edge-to-edge (LAYOUT_FULLSCREEN, а на Android 15+ всегда) adjustResize
@@ -341,6 +362,10 @@ public class MainActivity extends Activity {
         // файл мог прийти вместе с запуском («Поделиться» из Telegram, тап в Файлах)
         handleIncomingFile(getIntent());
         takeOpenExtra(getIntent(), false);   // 1.7.9: запуск тапом по напоминанию помощника
+        // 1.7.13: реклама (сначала окно согласия) и ежедневная проверка новой версии в Play
+        try { ads.start(); } catch (Throwable ignored) { }
+        UpdateChecker.schedule(this);
+        handleUpdateIntent(getIntent());
 
         // vC 11: первый запуск — включаем шторку сами, если уведомления разрешены.
         // Стоит ПЕРЕД restore, чтобы сервис поднялся тем же вызовом.
@@ -366,8 +391,25 @@ public class MainActivity extends Activity {
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (handleUpdateIntent(intent)) return;
         handleIncomingFile(intent);
         takeOpenExtra(intent, true);
+    }
+
+    /** 1.7.13: нажали уведомление «Доступна новая версия» — сразу открываем обновление. */
+    private boolean handleUpdateIntent(Intent intent) {
+        if (intent == null || !UpdateChecker.ACTION_UPDATE.equals(intent.getAction())) return false;
+        intent.setAction(null);
+        UpdateChecker.start(this);
+        return true;
+    }
+
+    /** 1.7.13: есть ли новая версия в Play — сообщаем странице, она покажет плашку «Обновить».
+     *  Разрешение на уведомления спрашивать не нужно: Планер запрашивает его при первом запуске. */
+    void checkAppUpdate() {
+        UpdateChecker.check(this, (available, code) -> {
+            if (available) callJs("window.onAppUpdateAvailable&&onAppUpdateAvailable(" + code + ")");
+        });
     }
 
     /** 1.7.9: из напоминания помощника пришёл запрос открыть экран.
@@ -692,6 +734,77 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public String getVersion() {
             return "1.0";
+        }
+
+        /* ---------- 1.7.13: реклама AdMob ---------- */
+
+        /** Версия рекламного моста: страница по ней понимает, что реклама есть. */
+        @JavascriptInterface
+        public int adsVersion() { return 1; }
+
+        @JavascriptInterface
+        public boolean adsReady() { MainActivity a = activityRef.get(); return a != null && a.ads != null && a.ads.isReady(); }
+
+        /** Баннер внизу: страница включает его только на «Истории». */
+        @JavascriptInterface
+        public void setBanner(final boolean show) {
+            MainActivity a = activityRef.get(); if (a == null) return;
+            a.runOnUiThread(() -> { if (a.ads != null) a.ads.setBanner(show); });
+        }
+
+        /** Ролик за награду: tag = helper_msgs | stars. Итог — window.onAdReward / onAdRewardClosed / onAdRewardFailed. */
+        @JavascriptInterface
+        public void showRewarded(final String tag) {
+            MainActivity a = activityRef.get(); if (a == null) return;
+            a.runOnUiThread(() -> {
+                if (a.ads != null) a.ads.showRewarded(tag);
+                else a.callJs("window.onAdRewardFailed&&onAdRewardFailed('" + tag.replaceAll("[^a-z_]", "") + "')");
+            });
+        }
+
+        @JavascriptInterface
+        public void cancelRewarded() {
+            MainActivity a = activityRef.get(); if (a == null) return;
+            a.runOnUiThread(() -> { if (a.ads != null) a.ads.cancelPending(); });
+        }
+
+        @JavascriptInterface
+        public boolean adPrivacyRequired() { MainActivity a = activityRef.get(); return a != null && a.ads != null && a.ads.privacyOptionsRequired(); }
+
+        @JavascriptInterface
+        public void showAdPrivacy() {
+            MainActivity a = activityRef.get(); if (a == null) return;
+            a.runOnUiThread(() -> { if (a.ads != null) a.ads.showPrivacyOptions(); });
+        }
+
+        @JavascriptInterface
+        public boolean adTestMode() { MainActivity a = activityRef.get(); return a != null && a.ads != null && a.ads.isTestMode(); }
+
+        @JavascriptInterface
+        public void setAdTestMode(boolean on) { MainActivity a = activityRef.get(); if (a != null && a.ads != null) a.ads.setTestMode(on); }
+
+        @JavascriptInterface
+        public String adDebugLog() { MainActivity a = activityRef.get(); return a == null || a.ads == null ? "" : a.ads.debugLog(); }
+
+        /** Тексты своего баннера (Раундтрек) на языке интерфейса. */
+        @JavascriptInterface
+        public void setHouseTexts(final String title, final String text, final String btn) {
+            MainActivity a = activityRef.get(); if (a == null) return;
+            a.runOnUiThread(() -> { if (a.ads != null) a.ads.setHouseTexts(title, text, btn); });
+        }
+
+        /* ---------- 1.7.13: обновление из Google Play ---------- */
+
+        @JavascriptInterface
+        public void checkAppUpdate() {
+            MainActivity a = activityRef.get(); if (a == null) return;
+            a.runOnUiThread(a::checkAppUpdate);
+        }
+
+        @JavascriptInterface
+        public void startAppUpdate() {
+            MainActivity a = activityRef.get(); if (a == null) return;
+            a.runOnUiThread(() -> UpdateChecker.start(a));
         }
 
         /** Есть ли нативный мост (JS проверяет, чтобы решить какие кнопки показать). */
@@ -1508,17 +1621,21 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         webView.onResume();
+        if (ads != null) ads.onResume();
+        UpdateChecker.resumeIfInProgress(this);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         webView.onPause();
+        if (ads != null) ads.onPause();
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (ads != null) ads.onDestroy();
         sInstance = null;
         webView.destroy();
     }

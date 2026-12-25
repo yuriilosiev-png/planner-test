@@ -1070,6 +1070,18 @@ html.kb .hq-bottom{padding-bottom:10px}
 .hq-in select{flex:0 0 92px}
 .hq-in button{width:46px;border-radius:12px;background:var(--accent);color:#fff;font-size:18px}
 .hq-in .vmic{width:34px;border-radius:50%;background:transparent;color:var(--accent)}
+.hq-m.bot.late{animation:hqLate .45s ease 1.6s both}
+@keyframes hqLate{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.hq-adbox{margin-top:8px}
+.hq-adbtn{font-size:14.5px;padding:10px}
+.hq-adbtn[disabled]{opacity:.7}
+.rw-adbtn{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin:10px 0 2px;padding:12px 14px;border-radius:var(--r);
+  background:linear-gradient(135deg,rgba(255,196,0,.18),rgba(255,140,0,.10));border:1px solid rgba(255,196,0,.45);color:var(--text);font-weight:800;font-size:15px;text-align:left}
+.rw-adbtn em{font-style:normal;font-weight:600;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.rw-adbtn[disabled]{opacity:.7}
+.rw-adbtn.off{justify-content:center;font-weight:600;font-size:13px;color:var(--muted);background:transparent;border-style:dashed}
+html.ad-on .nav{padding-bottom:0}
+html.ad-on .modal{padding-bottom:20px}
 .hq-go{width:100%;background:var(--accent);color:#fff;font-weight:800;border-radius:12px;padding:12px;font-size:15.5px}
 .hq-ghost{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;font-weight:800;font-size:15.5px;color:var(--txt)}
 .hq-row2{display:grid;grid-template-columns:1fr 2fr;gap:8px}
@@ -1115,7 +1127,7 @@ html.kb .hq-bottom{padding-bottom:10px}
 
 <div class="head">
   <button class="hback" id="headBack" onclick="headBackTap()" aria-label="Назад" style="display:none">‹</button>
-  <h1 id="screenTitle">Сегодня</h1>
+  <h1 id="screenTitle" onclick="adTitleTap()">Сегодня</h1>
   <div class="head-right">
     <div class="date" id="todayDate"></div>
     <button class="langchip" id="langChip" onclick="toggleLangMenu(event)" aria-label="Язык">RU</button>
@@ -6067,7 +6079,8 @@ function rewardsLedger(){
       if(anyPlanned && !anyMissed) add({date:d, kind:'bonus', delta:RW_WEEK_BONUS, title:t('rw.weekBonus')});
     }
     // покупки этого дня
-    buys.filter(b=>b.date===d).forEach(b=>add({date:d, kind:'buy', delta:-b.price, title:(b.emoji?b.emoji+' ':'')+b.name}));
+    buys.filter(b=>b.date===d).forEach(b=>add(b.ad ? {date:d, kind:'bonus', delta:-b.price, title:'▶ '+t('ad.starsLog')}
+                                                  : {date:d, kind:'buy', delta:-b.price, title:(b.emoji?b.emoji+' ':'')+b.name}));
   }
   return {balance:bal, entries, days, chain, todayEarned:(days[today]&&days[today].earned)||0};
 }
@@ -6136,6 +6149,7 @@ function renderRewards(){
     <div class="rw-wnote">${weekNote}</div>
     ${warn}
   </div>
+  ${rwAdHTML()}
   <div class="sec-title">${t('rw.shop')}</div>
   <div class="rw-shop">${shop}</div>
   <button class="rw-add" onclick="rwEdit()">＋ ${t('rw.add')}</button>
@@ -6940,6 +6954,13 @@ function hqApply(set){
 }
 async function hqTurn(text, applied){
   const run=hq, step=hq.step;
+  // 1.7.13: бесплатные сообщения на сегодня закончились (только в приложении с рекламой)
+  if(hpQLeft()<=0){
+    hq.msgs.push({who:'me', text, snap:hq.pend}); hq.pend=null;
+    if(hq.assist){ hq.adPend=text; hq.msgs.forEach(m=>{ if(m.adAsk) m.adAsk=false; }); hq.msgs.push(hqAdNote(false)); hq.emo='smile'; hqRender(); return; }
+    if(!hpAILimitShown){ hpAILimitShown=true; toast(t('hp.aiLimit')); }
+    hpAIFailShown=true; hqToScript(text, step, applied); return;
+  }
   hq.busy=true; hq.turns=(hq.turns||0)+1;
   hq.msgs.push({who:'me', text, snap:hq.pend}); hq.pend=null; hq.msgs.push({who:'bot', typing:true}); hqRender();
   const wd=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][(new Date().getDay()+6)%7];
@@ -6955,6 +6976,8 @@ async function hqTurn(text, applied){
   if(!hq.assist) hqApply(r.set);
   const msg={who:'bot', text:r.reply, ai:true, answer:text, fresh:true, acts:hqActs(r.actions)};
   hq.msgs.push(msg);
+  hpQUse();
+  if(hq.assist && hpQLeft()<=0) hq.msgs.push(hqAdNote(true));   // последнее бесплатное — просьба голосом персонажа
   hq.emo = HP_EMOS.includes(r.emo) ? r.emo : 'think';
   hq.gest = {g:r.gesture||'none', k:r.intensity};
   if(hq.assist){ hq.step='free'; if(r.ask==='goal' && !(msg.acts && msg.acts.items && msg.acts.items.length)){ hqGoalHere(); hqPlay(); return; } hqRender(); hqPlay(); return; }
@@ -7067,7 +7090,7 @@ function hqRender(){
   const msgs = hq.msgs.map((m,i)=> m.typing
     ? `<div class="hq-m bot"><div class="hq-bub hq-typing"><i></i><i></i><i></i></div></div>`
     : m.who==='bot'
-    ? `<div class="hq-m bot"><div class="hq-bub"${m.pre?' style="white-space:pre-line"':''}>${m.fresh ? '<span class="hq-tw"></span>' : esc(m.text)}${m.ai?`<button class="hq-flag${m.flagged?' on':''}" onclick="hqFlag(${i})" aria-label="${esc(t('hp.aiReport'))}" title="${esc(t('hp.aiReport'))}">⚑</button>`:''}</div>${hqActsHTML(m,i)}</div>`
+    ? `<div class="hq-m bot${m.late?' late':''}"><div class="hq-bub"${m.pre?' style="white-space:pre-line"':''}>${m.fresh ? '<span class="hq-tw"></span>' : esc(m.text)}${m.ai?`<button class="hq-flag${m.flagged?' on':''}" onclick="hqFlag(${i})" aria-label="${esc(t('hp.aiReport'))}" title="${esc(t('hp.aiReport'))}">⚑</button>`:''}</div>${hqActsHTML(m,i)+hqAdHTML(m,i)}</div>`
     : `<div class="hq-m me"><div class="hq-bub">${esc(m.text)}</div>${m.snap && !hq.busy && hq.step!=='sum' ? `<button class="hq-edit" onclick="hqEdit(${i})" aria-label="${esc(t('hp.edit'))}">✎ ${t('hp.edit')}</button>` : ''}</div>`).join('');
   const chips=(arr)=>`<div class="hq-chips">${arr.map((x,i)=>`<button onclick="hqChip(${i})">${esc(x)}</button>`).join('')}</div>`;
   const field=(ph,type)=>`<div class="hq-in"><input id="hqIn" type="${type||'text'}" placeholder="${esc(ph)}" onkeydown="if(event.key==='Enter')hqSend()"><button onclick="hqSend()">➤</button></div>`;
@@ -7098,6 +7121,7 @@ function hqRender(){
     <div class="hq-stage">${hpFigHTML(p, hq.emo, 'hq-fig', hq.emo===hq.lastEmo, 'onclick="hpPoke(true)"')}<div class="hq-chat" id="hqChat">${msgs}${hq.step==='sum'?hqSummaryHTML():''}</div></div>
     <div class="hq-bottom">${input}</div>`);
   hq.lastEmo=hq.emo;
+  hq.msgs.forEach(m=>{ if(m.late) m.late=false; });
   const ch=document.getElementById('hqChat'); if(ch){ ch.scrollTop=ch.scrollHeight; requestAnimationFrame(()=>{ ch.scrollTop=ch.scrollHeight; }); }
   // свежая реплика AI печатается, рот двигается; при следующей перерисовке она уже целиком
   const f=hq.msgs.find(m=>m.fresh);
@@ -9131,6 +9155,26 @@ function openGoalTemplate(k){
    (мост openStore появился в 1.7.4) — вместо кнопки текстовая подсказка.
    Браузер/PWA (нет AndroidBridge) — плашки нет. */
 const APP_RELEASES = [
+  // 1.7.13 — live:true поставить, когда версия выйдет в Google Play
+  { code:22, name:'1.7.13', live:false, notes:{
+    ru:['Помощник: ещё 5 сообщений и звёзды на счёт за короткий ролик — по твоему выбору',
+        'Небольшой баннер на экране «История» — так приложение остаётся бесплатным',
+        'На иконке появится значок, когда выйдет новая версия, а обновиться можно прямо в приложении'],
+    en:['Helper: 5 more messages and stars for your balance for a short video — when you choose',
+        'A small banner on the History screen keeps the app free',
+        'A badge on the icon shows when a new version is out, and you can update right inside the app'],
+    es:['Asistente: 5 mensajes más y estrellas para tu saldo por un video corto, cuando tú quieras',
+        'Un pequeño banner en la pantalla Historial mantiene la app gratis',
+        'Un aviso en el icono muestra cuándo hay una versión nueva, y puedes actualizar dentro de la app'],
+    pt:['Assistente: mais 5 mensagens e estrelas no saldo por um vídeo curto, quando você quiser',
+        'Um pequeno banner na tela Histórico mantém o app grátis',
+        'Um aviso no ícone mostra quando há uma versão nova, e dá para atualizar dentro do app'],
+    de:['Helfer: 5 weitere Nachrichten und Sterne für ein kurzes Video – wann du willst',
+        'Ein kleines Banner auf dem Verlauf-Bildschirm hält die App kostenlos',
+        'Ein Punkt am Symbol zeigt neue Versionen an, und du kannst direkt in der App aktualisieren'],
+    fr:['Assistant : 5 messages de plus et des étoiles pour une courte vidéo, quand tu le choisis',
+        'Une petite bannière sur l’écran Historique garde l’app gratuite',
+        'Un badge sur l’icône signale une nouvelle version, et tu peux mettre à jour dans l’app']}},
   { code:19, name:'1.7.10', live:true, notes:{
     ru:['Мгновенный запуск: приложение открывается сразу, даже при медленном интернете',
         'Помощник отвечает быстрее — обычно за 2–4 секунды',
@@ -9394,6 +9438,8 @@ function copyStoreLink(){
 }
 function openStoreForUpdate(){
   closeModal();
+  // 1.7.13: обновление прямо в приложении (Google Play In-App Updates), иначе — страница в Play
+  try{ if(typeof AndroidBridge.startAppUpdate==='function'){ AndroidBridge.startAppUpdate(); return; } }catch(e){}
   try{ AndroidBridge.openStore(); }catch(e){ toast(tr('upd.manual')); }
 }
 function snoozeUpdate(){
@@ -9420,6 +9466,175 @@ function snoozeUpdate(){
 /* 1.7.11: статистика использования — Google Analytics для Firebase через мост.
    В браузере, PWA и старых сборках (нет logEvent) ничего не происходит.
    В примере (state.demo) не считаем: это не настоящее использование. */
+/* ============================================================
+   1.7.13: реклама AdMob (только в Android-приложении с мостом adsVersion)
+   - баннер внизу только на «Истории», со 2-го запуска (запуск считается раз в 30 мин);
+   - ролик за +5 сообщений помощнику, когда закончились бесплатные за день;
+   - ролик за +10 ⭐ на счёт наград, до 2 раз в день;
+   - на «Сегодня», в чате и на весь экран без выбора человека — ничего.
+   Просим посмотреть ролик, но никогда не просим нажать на рекламу (правила AdMob).
+   ============================================================ */
+const HP_FREE_DAILY = 20;      // бесплатных сообщений помощнику в день (сервер режет на 80)
+const HP_AD_MSGS    = 5;       // сообщений за один ролик
+const RW_AD_STARS   = 10;      // звёзд за ролик
+const RW_AD_DAY     = 2;       // роликов за звёзды в день
+const AD_LAUNCH_GAP = 30*60*1000;
+function adsOn(){
+  try{ return typeof AndroidBridge!=='undefined' && typeof AndroidBridge.adsVersion==='function' && AndroidBridge.adsVersion()>=1 && !(state && state.demo); }
+  catch(e){ return false; }
+}
+function adTest(){ try{ return adsOn() && AndroidBridge.adTestMode(); }catch(e){ return false; } }
+
+/* --- бесплатные сообщения помощнику за день --- */
+function hpQ(){
+  let q=null; try{ q=JSON.parse(localStorage.getItem('hp_quota')||'null'); }catch(e){}
+  const d=todayStr();
+  if(!q || q.d!==d) q={d, used:0, bonus:0};
+  return q;
+}
+function hpQSave(q){ try{ localStorage.setItem('hp_quota', JSON.stringify(q)); }catch(e){} }
+function hpQLeft(){ if(!adsOn()) return Infinity; const q=hpQ(); return HP_FREE_DAILY + q.bonus - q.used; }
+function hpQUse(){ if(!adsOn()) return; const q=hpQ(); q.used++; hpQSave(q); }
+
+/* --- запуски: баннер со 2-го, запуск считается не чаще раза в 30 мин (в тест-режиме — 1 мин) --- */
+function adLaunchTick(){
+  if(!adsOn()) return;
+  let L=null; try{ L=JSON.parse(localStorage.getItem('ad_launch')||'null'); }catch(e){}
+  if(!L) L={n:0, at:0};
+  const gap = adTest() ? 60*1000 : AD_LAUNCH_GAP;
+  if(Date.now()-L.at >= gap){ L.n++; }
+  L.at=Date.now();
+  try{ localStorage.setItem('ad_launch', JSON.stringify(L)); }catch(e){}
+}
+function adLaunches(){ try{ return (JSON.parse(localStorage.getItem('ad_launch')||'null')||{n:0}).n; }catch(e){ return 0; } }
+
+let adBannerOn=null;
+function adBannerSync(){
+  if(!adsOn()) return;
+  const want = curScreen==='history' && adLaunches()>=2 && !document.documentElement.classList.contains('kb');
+  if(want===adBannerOn) return;
+  adBannerOn=want;
+  try{ AndroidBridge.setBanner(want); }catch(e){}
+}
+window.onNativeBanner=function(on){ document.documentElement.classList.toggle('ad-on', !!on); };
+window.onAdLoaded=function(format){ track('ad_loaded', {format}); };
+window.onAdLoadFailed=function(format, code){ track('ad_load_failed', {format, code:String(code)}); };
+window.onHouseClick=function(app){ track('house_click', {app}); };
+
+/* --- ролики за вознаграждение --- */
+let adWait=null;
+function adShow(tag){
+  if(adWait) return;
+  if(!adsOn() || navigator.onLine===false){ adFailed(tag); return; }
+  track('ad_reward_click', {tag});
+  adWait={tag, tm:setTimeout(()=>{
+    if(!adWait || adWait.shown) return;
+    adWait=null;
+    try{ AndroidBridge.cancelRewarded(); }catch(e){}
+    track('ad_reward_timeout', {tag});
+    adFailed(tag);
+  }, 15000)};
+  adBusy(tag, true);
+  try{ AndroidBridge.showRewarded(tag); }catch(e){ adStop(); adFailed(tag); }
+}
+function adStop(){ if(adWait){ clearTimeout(adWait.tm); adWait=null; } }
+window.onAdRewardShown=function(tag){ if(adWait){ clearTimeout(adWait.tm); adWait.shown=true; } };
+window.onAdReward=function(tag){
+  adStop(); track('ad_reward', {tag});
+  if(tag==='helper_msgs') hpAdGranted(); else if(tag==='stars') rwAdGranted();
+};
+window.onAdRewardClosed=function(tag){ adStop(); adBusy(tag, false); toast(t('ad.closed')); };
+window.onAdRewardFailed=function(tag){ if(!adWait) return; adStop(); adFailed(tag); };
+function adFailText(){ return navigator.onLine===false ? t('ad.noNet') : t('ad.fail'); }
+function adFailed(tag){
+  adBusy(tag, false);
+  if(tag==='helper_msgs' && hqIsOpen()){
+    hq.msgs.push({who:'bot', text:adFailText(), adNote:true}); hq.emo='sad'; hqRender();
+  } else toast(adFailText());
+}
+function adBusy(tag, on){
+  if(tag==='helper_msgs'){ if(typeof hq!=='undefined' && hq && hq.msgs){ hq.adBusy=on; if(hqIsOpen()) hqRender(); } }
+  else if(tag==='stars'){ rwAdBusy=on; renderRewards(); }
+}
+function hqIsOpen(){ const ov=document.getElementById('hqOv'); return !!(ov && ov.classList.contains('show') && typeof hq!=='undefined' && hq && hq.msgs); }
+
+/* помощник: последнее бесплатное сообщение и просьба посмотреть ролик — голосом персонажа */
+function hqAdNote(first){
+  return {who:'bot', text: first ? t('ad.note.'+(HP[state.coach]?state.coach:'nadia')) : t('ad.more',{n:HP_AD_MSGS}), adAsk:true, adNote:true, late:first};
+}
+function hpAdGranted(){
+  const q=hpQ(); q.bonus+=HP_AD_MSGS; hpQSave(q);
+  if(typeof hq==='undefined' || !hq || !hq.msgs){ toast(t('ad.thx',{n:HP_AD_MSGS})); return; }
+  hq.adBusy=false;
+  hq.msgs.forEach(m=>{ if(m.adAsk) m.adAsk=false; });
+  const text=hq.adPend; hq.adPend=null;
+  if(text && hqIsOpen()){
+    // сообщение, на которое не хватило лимита, — отправляем заново
+    for(let k=hq.msgs.length-1;k>=0;k--){ if(hq.msgs[k].who==='me' && hq.msgs[k].text===text){ hq.msgs.splice(k,1); break; } }
+    hqTurn(text, false); return;
+  }
+  hq.msgs.push({who:'bot', text:t('ad.thx',{n:HP_AD_MSGS}), adNote:true}); hq.emo='happy';
+  if(hqIsOpen()) hqRender();
+}
+function hqAdHTML(m, i){
+  if(!m.adAsk) return '';
+  return `<div class="hq-adbox"><button class="hq-go hq-adbtn" ${hq.adBusy?'disabled':''} onclick="adShow('helper_msgs')">${hq.adBusy ? t('ad.loading') : '▶ '+t('ad.watch',{n:HP_AD_MSGS})}</button></div>`;
+}
+
+/* звёзды за ролик */
+let rwAdBusy=false;
+function rwAdLeft(){ const d=todayStr(); return Math.max(0, RW_AD_DAY - (state.rewardBuys||[]).filter(b=>b.ad && b.date===d).length); }
+function rwAdHTML(){
+  if(!adsOn()) return '';
+  const left=rwAdLeft();
+  if(!left) return `<div class="rw-adbtn off">${t('ad.starsDone')}</div>`;
+  return `<button class="rw-adbtn" ${rwAdBusy?'disabled':''} onclick="adShow('stars')"><span>${rwAdBusy ? t('ad.loading') : '▶ '+t('ad.stars',{n:RW_AD_STARS})}</span><em>${t('ad.starsLeft',{n:left, m:RW_AD_DAY})}</em></button>`;
+}
+function rwAdGranted(){
+  rwAdBusy=false; rwInit();
+  if(!rwAdLeft()){ renderRewards(); return; }
+  state.rewardBuys.push({id:'a'+Date.now().toString(36), ad:true, emoji:'▶', name:t('ad.starsLog'), price:-RW_AD_STARS, date:todayStr(), at:Date.now()});
+  save(); render(); toast(t('ad.starsGot',{n:RW_AD_STARS}));
+  try{ hpChar.event('reward'); }catch(e){}
+}
+
+/* обновление из Google Play: нативная проверка (1.7.13) */
+window.onAppUpdateAvailable=function(code){ track('update_available', {code:String(code)}); };
+
+/* окно согласия на рекламу (ЕЭЗ, Великобритания, Швейцария) — по правилам Google его можно открыть снова */
+function adPrivacyHTML(){
+  try{ if(!adsOn() || !AndroidBridge.adPrivacyRequired()) return ''; }catch(e){ return ''; }
+  return `<button class="bk-btn" onclick="closeModal();AndroidBridge.showAdPrivacy()"><span class="bk-ic">🛡️</span>${t('ad.privacy')}</button>`;
+}
+function adsInit(){
+  if(!adsOn()) return;
+  adLaunchTick();
+  try{ AndroidBridge.setHouseTexts(t('house.t'), t('house.s'), t('house.b')); }catch(e){}
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible'){ adLaunchTick(); adBannerSync(); } });
+  setTimeout(adBannerSync, 300);
+  try{ if(typeof AndroidBridge.checkAppUpdate==='function') setTimeout(()=>AndroidBridge.checkAppUpdate(), 1500); }catch(e){}
+}
+
+Object.assign(I18N.ru, {"ad.note.nadia": "Это было последнее бесплатное сообщение на сегодня. Хочешь поговорить ещё — посмотри короткий ролик, и я отвечу ещё на 5 сообщений. Реклама — это то, на что я работаю 😊", "ad.note.coach": "Лимит на сегодня выбит! Ещё 5 сообщений — за один короткий ролик. Реклама — моё топливо 💪", "ad.note.guru": "Даже мудрецу нужна чаша риса. Посмотри короткий ролик — и наша беседа продлится ещё на 5 сообщений.", "ad.note.genie": "Желания на сегодня закончились… шучу, бесплатные сообщения! Посмотри ролик — и я исполню ещё 5 😄", "ad.more": "Чтобы продолжить разговор, посмотри короткий ролик — получишь ещё {n} сообщений.", "ad.watch": "Смотреть ролик (+{n} сообщений)", "ad.loading": "Загрузка ролика…", "ad.noNet": "Нет связи с интернетом. Подключись и попробуй ещё раз.", "ad.fail": "Ролик не загрузился — похоже, нет связи или включён блокировщик рекламы. Попробуй чуть позже.", "ad.closed": "Ролик не досмотрен — награда не начислена", "ad.thx": "Спасибо! Ещё {n} сообщений — пиши 😊", "ad.stars": "+{n} ⭐ за короткий ролик", "ad.starsLeft": "сегодня ещё {n} из {m}", "ad.starsDone": "Ролики за звёзды на сегодня закончились — завтра снова", "ad.starsGot": "+{n} ⭐ на счёт — спасибо!", "ad.starsLog": "Ролик", "house.t": "RoundTrack — таймер тренировок", "house.s": "Раунды, интервалы и табата", "house.b": "Открыть", "ad.testOn": "Тестовая реклама включена — перезапусти приложение", "ad.testOff": "Тестовая реклама выключена — перезапусти приложение", "ad.logT": "Журнал рекламы", "ad.testOffBtn": "Выключить тестовую рекламу", "ad.privacy": "Настройки рекламы и конфиденциальности"});
+Object.assign(I18N.en, {"ad.note.nadia": "That was your last free message for today. Want to keep talking? Watch a short video and I'll answer 5 more messages. Ads are how I earn my keep 😊", "ad.note.coach": "Today's limit is maxed out! 5 more messages for one short video. Ads are my fuel 💪", "ad.note.guru": "Even a sage needs a bowl of rice. Watch a short video and our conversation will go on for 5 more messages.", "ad.note.genie": "Your wishes for today are used up… just kidding, your free messages are! Watch a video and I'll grant 5 more 😄", "ad.more": "To keep talking, watch a short video — you'll get {n} more messages.", "ad.watch": "Watch a video (+{n} messages)", "ad.loading": "Loading the video…", "ad.noNet": "No internet connection. Connect and try again.", "ad.fail": "The video didn't load — looks like there's no connection or an ad blocker is on. Try again a bit later.", "ad.closed": "The video wasn't finished, so no reward this time", "ad.thx": "Thanks! {n} more messages — go ahead 😊", "ad.stars": "+{n} ⭐ for a short video", "ad.starsLeft": "{n} of {m} left today", "ad.starsDone": "No more videos for stars today — come back tomorrow", "ad.starsGot": "+{n} ⭐ added — thank you!", "ad.starsLog": "Video", "house.t": "RoundTrack — workout timer", "house.s": "Rounds, intervals and Tabata", "house.b": "Open", "ad.testOn": "Test ads on — restart the app", "ad.testOff": "Test ads off — restart the app", "ad.logT": "Ad log", "ad.testOffBtn": "Turn off test ads", "ad.privacy": "Ad and privacy settings"});
+Object.assign(I18N.es, {"ad.note.nadia": "Ese fue tu último mensaje gratis de hoy. ¿Quieres seguir hablando? Mira un video corto y responderé 5 mensajes más. Los anuncios son de lo que vivo 😊", "ad.note.coach": "¡Límite de hoy alcanzado! 5 mensajes más por un video corto. Los anuncios son mi combustible 💪", "ad.note.guru": "Hasta un sabio necesita un cuenco de arroz. Mira un video corto y nuestra charla seguirá 5 mensajes más.", "ad.note.genie": "Tus deseos de hoy se acabaron… es broma, ¡tus mensajes gratis! Mira un video y te concedo 5 más 😄", "ad.more": "Para seguir hablando, mira un video corto: tendrás {n} mensajes más.", "ad.watch": "Ver video (+{n} mensajes)", "ad.loading": "Cargando el video…", "ad.noNet": "No hay conexión a internet. Conéctate e inténtalo de nuevo.", "ad.fail": "El video no se cargó: parece que no hay conexión o hay un bloqueador de anuncios. Inténtalo un poco más tarde.", "ad.closed": "No terminaste el video, así que no hubo recompensa", "ad.thx": "¡Gracias! {n} mensajes más, adelante 😊", "ad.stars": "+{n} ⭐ por un video corto", "ad.starsLeft": "hoy quedan {n} de {m}", "ad.starsDone": "Hoy ya no hay más videos por estrellas, vuelve mañana", "ad.starsGot": "+{n} ⭐ en tu saldo, ¡gracias!", "ad.starsLog": "Video", "house.t": "RoundTrack: temporizador de entrenamiento", "house.s": "Rounds, intervalos y Tabata", "house.b": "Abrir", "ad.testOn": "Anuncios de prueba activados: reinicia la app", "ad.testOff": "Anuncios de prueba desactivados: reinicia la app", "ad.logT": "Registro de anuncios", "ad.testOffBtn": "Desactivar anuncios de prueba", "ad.privacy": "Ajustes de anuncios y privacidad"});
+Object.assign(I18N.pt, {"ad.note.nadia": "Essa foi sua última mensagem grátis de hoje. Quer continuar conversando? Assista a um vídeo curto e eu respondo mais 5 mensagens. Os anúncios são o meu ganha-pão 😊", "ad.note.coach": "Limite de hoje batido! Mais 5 mensagens por um vídeo curto. Anúncios são meu combustível 💪", "ad.note.guru": "Até um sábio precisa de uma tigela de arroz. Assista a um vídeo curto e nossa conversa continua por mais 5 mensagens.", "ad.note.genie": "Seus desejos de hoje acabaram… brincadeira, suas mensagens grátis! Assista a um vídeo e eu realizo mais 5 😄", "ad.more": "Para continuar a conversa, assista a um vídeo curto: você ganha mais {n} mensagens.", "ad.watch": "Assistir vídeo (+{n} mensagens)", "ad.loading": "Carregando o vídeo…", "ad.noNet": "Sem conexão com a internet. Conecte-se e tente de novo.", "ad.fail": "O vídeo não carregou: parece que não há conexão ou um bloqueador de anúncios está ativo. Tente de novo daqui a pouco.", "ad.closed": "O vídeo não foi até o fim, então não houve recompensa", "ad.thx": "Obrigado! Mais {n} mensagens, pode mandar 😊", "ad.stars": "+{n} ⭐ por um vídeo curto", "ad.starsLeft": "hoje restam {n} de {m}", "ad.starsDone": "Os vídeos por estrelas de hoje acabaram, volte amanhã", "ad.starsGot": "+{n} ⭐ no seu saldo, obrigado!", "ad.starsLog": "Vídeo", "house.t": "RoundTrack: timer de treino", "house.s": "Rounds, intervalos e Tabata", "house.b": "Abrir", "ad.testOn": "Anúncios de teste ligados: reinicie o app", "ad.testOff": "Anúncios de teste desligados: reinicie o app", "ad.logT": "Registro de anúncios", "ad.testOffBtn": "Desligar anúncios de teste", "ad.privacy": "Configurações de anúncios e privacidade"});
+Object.assign(I18N.de, {"ad.note.nadia": "Das war deine letzte kostenlose Nachricht für heute. Willst du weiterreden? Schau ein kurzes Video, dann beantworte ich 5 weitere Nachrichten. Von Werbung lebe ich 😊", "ad.note.coach": "Tageslimit geknackt! 5 weitere Nachrichten für ein kurzes Video. Werbung ist mein Treibstoff 💪", "ad.note.guru": "Auch ein Weiser braucht eine Schale Reis. Schau ein kurzes Video, und unser Gespräch geht 5 Nachrichten weiter.", "ad.note.genie": "Deine Wünsche für heute sind aufgebraucht… Spaß, deine kostenlosen Nachrichten! Schau ein Video, und ich erfülle dir 5 weitere 😄", "ad.more": "Um weiterzureden, schau ein kurzes Video – dann bekommst du {n} weitere Nachrichten.", "ad.watch": "Video ansehen (+{n} Nachrichten)", "ad.loading": "Video wird geladen…", "ad.noNet": "Keine Internetverbindung. Verbinde dich und versuch es noch mal.", "ad.fail": "Das Video wurde nicht geladen – anscheinend fehlt die Verbindung oder ein Werbeblocker ist aktiv. Versuch es etwas später noch mal.", "ad.closed": "Das Video wurde nicht zu Ende geschaut, daher keine Belohnung", "ad.thx": "Danke! {n} weitere Nachrichten – schreib los 😊", "ad.stars": "+{n} ⭐ für ein kurzes Video", "ad.starsLeft": "heute noch {n} von {m}", "ad.starsDone": "Für heute keine Videos für Sterne mehr – morgen wieder", "ad.starsGot": "+{n} ⭐ gutgeschrieben – danke!", "ad.starsLog": "Video", "house.t": "RoundTrack – Trainings-Timer", "house.s": "Runden, Intervalle und Tabata", "house.b": "Öffnen", "ad.testOn": "Testwerbung an – App neu starten", "ad.testOff": "Testwerbung aus – App neu starten", "ad.logT": "Werbe-Protokoll", "ad.testOffBtn": "Testwerbung ausschalten", "ad.privacy": "Werbe- und Datenschutzeinstellungen"});
+Object.assign(I18N.fr, {"ad.note.nadia": "C’était ton dernier message gratuit pour aujourd’hui. Tu veux continuer ? Regarde une courte vidéo et je répondrai à 5 messages de plus. La pub, c’est ce qui me fait vivre 😊", "ad.note.coach": "Limite du jour atteinte ! 5 messages de plus pour une courte vidéo. La pub, c’est mon carburant 💪", "ad.note.guru": "Même un sage a besoin d’un bol de riz. Regarde une courte vidéo et notre conversation continuera pendant 5 messages.", "ad.note.genie": "Tes vœux du jour sont épuisés… je plaisante, tes messages gratuits ! Regarde une vidéo et j’en exauce 5 de plus 😄", "ad.more": "Pour continuer, regarde une courte vidéo : tu auras {n} messages de plus.", "ad.watch": "Regarder la vidéo (+{n} messages)", "ad.loading": "Chargement de la vidéo…", "ad.noNet": "Pas de connexion internet. Connecte-toi et réessaie.", "ad.fail": "La vidéo ne s’est pas chargée : on dirait qu’il n’y a pas de connexion ou qu’un bloqueur de pub est actif. Réessaie un peu plus tard.", "ad.closed": "La vidéo n’a pas été regardée jusqu’au bout, pas de récompense", "ad.thx": "Merci ! {n} messages de plus, vas-y 😊", "ad.stars": "+{n} ⭐ pour une courte vidéo", "ad.starsLeft": "encore {n} sur {m} aujourd’hui", "ad.starsDone": "Plus de vidéos contre des étoiles aujourd’hui, reviens demain", "ad.starsGot": "+{n} ⭐ ajoutées, merci !", "ad.starsLog": "Vidéo", "house.t": "RoundTrack : minuteur d’entraînement", "house.s": "Rounds, intervalles et Tabata", "house.b": "Ouvrir", "ad.testOn": "Pubs de test activées : redémarre l’app", "ad.testOff": "Pubs de test désactivées : redémarre l’app", "ad.logT": "Journal des pubs", "ad.testOffBtn": "Désactiver les pubs de test", "ad.privacy": "Réglages des pubs et de la confidentialité"});
+/* 7 нажатий на заголовок экрана «История» — тестовая реклама на своих телефонах (чтобы случайный клик не стоил аккаунта AdMob) */
+let adTapN=0, adTapAt=0;
+function adTitleTap(){
+  if(!adsOn() || curScreen!=='history') return;
+  const now=Date.now(); adTapN = now-adTapAt<600 ? adTapN+1 : 1; adTapAt=now;
+  if(adTapN<7) return;
+  adTapN=0;
+  if(!adTest()){ try{ AndroidBridge.setAdTestMode(true); }catch(e){} toast(t('ad.testOn')); return; }
+  let log=''; try{ log=AndroidBridge.adDebugLog()||''; }catch(e){}
+  showModal(`<h2>${t('ad.logT')}</h2><pre style="white-space:pre-wrap;font-size:12px;max-height:50vh;overflow:auto">${esc(log||'—')}</pre>
+    <div class="modal-btns"><button class="ghost" onclick="try{AndroidBridge.setAdTestMode(false)}catch(e){};closeModal();toast(t('ad.testOff'))">${t('ad.testOffBtn')}</button>
+    <button class="primary" onclick="closeModal()">OK</button></div>`);
+}
+
 function track(name, params){
   try{
     if(state && state.demo) return;
@@ -10575,6 +10790,7 @@ function switchScreen(name){
   if(name==='history'){
     requestAnimationFrame(()=>{ renderDiscChart(); });
   }
+  adBannerSync();   // 1.7.13: баннер только на «Истории»
 }
 
 /* ============================================================
@@ -11594,6 +11810,7 @@ function renderThemeModal(){
       <div class="rate-txt">${tr('rate.text')}</div>
       <button class="bk-btn rate" onclick="rateFromSettings()"><span class="bk-ic">⭐</span>${tr('rate.btn')}</button>
     </div>` : ''}
+    ${adPrivacyHTML()}
     <div class="hint">${tr('th.hint')}</div>
     <div class="th-tabs">${tabs}</div>
 
@@ -11879,6 +12096,7 @@ function init(){
   voiceInit();        // 1.7.4: микрофоны в текстовых полях (если есть распознаватель)
   if(firstRun) setTimeout(welNadiaOffer, 350);   // 1.7.5: пример или шаблоны; с 1.7.13 сначала Надежда предлагает экскурсию
   rateCountOpen();    // считаем дни использования для просьбы об оценке
+  adsInit();          // 1.7.13: реклама и проверка обновления в Play
   nudgeSync();        // 1.7.9: напоминание помощника сдвигается вперёд при каждом открытии
   nudgeTakeOpen();    // 1.7.9: запуск тапом по напоминанию — открыть помощника
 }

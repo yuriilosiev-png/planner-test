@@ -9,7 +9,8 @@
          GitHub Pages, при отсутствии сети падает на офлайн-копию из assets. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 1.7.11: Firebase Analytics подключён без рекламного идентификатора. -->
-    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <!-- 1.7.13: рекламный ID нужен рекламе AdMob; аналитика Firebase его не собирает (meta-data ниже) -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- POST_NOTIFICATIONS — persistent-уведомление со списком задач (Этап 2).
          Runtime-запрос — в MainActivity. -->
@@ -55,6 +56,10 @@
         android:hardwareAccelerated="true"
         android:allowBackup="true"
         android:usesCleartextTraffic="false">
+        <!-- 1.7.13: приложение в AdMob -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-2562509867634835~8200437419" />
+        <meta-data android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION" android:value="true" />
+        <meta-data android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING" android:value="true" />
         <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
         <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
         <!-- launchMode=singleTask: приложение одноэкранное, а с приходом SEND-интента
@@ -172,5 +177,10 @@
         </provider>
         <!-- НЕТ Firebase-сервиса и НЕТ FCM meta-data — уведомления локальные,
              через собственный foreground service (NotificationService). -->
+        <!-- 1.7.13: раз в сутки — есть ли новая версия в Google Play (единичка на иконке) -->
+        <service
+            android:name=".UpdateJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

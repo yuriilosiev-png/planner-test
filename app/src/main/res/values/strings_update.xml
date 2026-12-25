@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ch_updates">App updates</string>
+    <string name="ch_updates_desc">A new version of the app is available in Google Play</string>
+    <string name="upd_title">Update available</string>
+    <string name="upd_text">A new version of Planner is ready. Tap to update.</string>
+</resources>

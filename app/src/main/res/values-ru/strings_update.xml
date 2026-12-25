@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ch_updates">Обновления приложения</string>
+    <string name="ch_updates_desc">В Google Play вышла новая версия приложения</string>
+    <string name="upd_title">Доступна новая версия</string>
+    <string name="upd_text">Новая версия Planner готова. Нажмите, чтобы обновить.</string>
+</resources>
