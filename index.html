@@ -6954,12 +6954,10 @@ function hqApply(set){
 }
 async function hqTurn(text, applied){
   const run=hq, step=hq.step;
-  // 1.7.13: бесплатные сообщения на сегодня закончились (только в приложении с рекламой)
-  if(hpQLeft()<=0){
+  // 1.7.13: лимит — только для вопросов в чате; создание цели с ИИ всегда без рекламы
+  if(hq.assist && hpQLeft()<=0){
     hq.msgs.push({who:'me', text, snap:hq.pend}); hq.pend=null;
-    if(hq.assist){ hq.adPend=text; hq.msgs.forEach(m=>{ if(m.adAsk) m.adAsk=false; }); hq.msgs.push(hqAdNote(false)); hq.emo='smile'; hqRender(); return; }
-    if(!hpAILimitShown){ hpAILimitShown=true; toast(t('hp.aiLimit')); }
-    hpAIFailShown=true; hqToScript(text, step, applied); return;
+    hq.adPend=text; hq.msgs.forEach(m=>{ if(m.adAsk) m.adAsk=false; }); hq.msgs.push(hqAdNote(false)); hq.emo='smile'; hqRender(); return;
   }
   hq.busy=true; hq.turns=(hq.turns||0)+1;
   hq.msgs.push({who:'me', text, snap:hq.pend}); hq.pend=null; hq.msgs.push({who:'bot', typing:true}); hqRender();
@@ -6976,7 +6974,7 @@ async function hqTurn(text, applied){
   if(!hq.assist) hqApply(r.set);
   const msg={who:'bot', text:r.reply, ai:true, answer:text, fresh:true, acts:hqActs(r.actions)};
   hq.msgs.push(msg);
-  hpQUse();
+  if(hq.assist) hpQUse();
   if(hq.assist && hpQLeft()<=0) hq.msgs.push(hqAdNote(true));   // последнее бесплатное — просьба голосом персонажа
   hq.emo = HP_EMOS.includes(r.emo) ? r.emo : 'think';
   hq.gest = {g:r.gesture||'none', k:r.intensity};
