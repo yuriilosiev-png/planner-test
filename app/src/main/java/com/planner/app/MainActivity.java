@@ -1111,6 +1111,14 @@ public class MainActivity extends Activity {
             return a == null ? "[]" : DoneReceiver.takePending(a);
         }
 
+        /** 1.7.13: закрыть приложение (кнопка «Позже» на плашке оценки при выходе). */
+        @JavascriptInterface
+        public void exitApp() {
+            final MainActivity a = activityRef.get();
+            if (a == null) return;
+            a.runOnUiThread(a::backOut);
+        }
+
         /** 1.7.10: есть ли встроенное окно оценки Google Play. */
         @JavascriptInterface
         public boolean hasInAppReview() {
@@ -1601,8 +1609,20 @@ public class MainActivity extends Activity {
         if (webView.canGoBack() && !previousIsFilePage()) {
             webView.goBack();
         } else {
-            super.onBackPressed();
+            // 1.7.13: перед выходом страница может показать плашку «Оцените» (1-й, 3-й, 5-й, 15-й выход)
+            try {
+                webView.evaluateJavascript("(window.rateOnExit?rateOnExit():0)+''", r -> {
+                    if (r == null || !r.contains("1")) backOut();
+                });
+            } catch (Exception e) {
+                backOut();
+            }
         }
+    }
+
+    /** Обычный системный «назад» с главного экрана (на Android 12+ задача уходит в фон, не убивается). */
+    void backOut() {
+        if (!isFinishing()) super.onBackPressed();
     }
 
     private boolean previousIsFilePage() {
