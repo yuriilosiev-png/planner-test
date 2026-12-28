@@ -9532,7 +9532,8 @@ function adBannerSync(){
 }
 window.onNativeBanner=function(on){ document.documentElement.classList.toggle('ad-on', !!on); };
 window.onAdLoaded=function(format){ track('ad_loaded', {format}); };
-window.onAdLoadFailed=function(format, code){ track('ad_load_failed', {format, code:String(code)}); };
+let adErr={};   // последний код ошибки AdMob по формату: 3 (и 9) — нет подходящей рекламы, 2 — сеть или блокировщик
+window.onAdLoadFailed=function(format, code){ adErr[format]=+code; track('ad_load_failed', {format, code:String(code)}); };
 window.onHouseClick=function(app){ track('house_click', {app}); };
 
 /* --- ролики за вознаграждение --- */
@@ -9559,12 +9560,18 @@ window.onAdReward=function(tag){
 };
 window.onAdRewardClosed=function(tag){ adStop(); adBusy(tag, false); toast(t('ad.closed')); };
 window.onAdRewardFailed=function(tag){ if(!adWait) return; adStop(); adFailed(tag); };
-function adFailText(){ return navigator.onLine===false ? t('ad.noNet') : t('ad.fail'); }
+function adFailText(tag){
+  if(navigator.onLine===false) return t('ad.noNet');
+  const c=adErr['rewarded_'+tag];
+  if(c===3 || c===9) return t('ad.noFill');
+  if(c===2) return t('ad.fail');
+  return t('ad.failAny')+(c===undefined ? '' : ' ('+c+')');
+}
 function adFailed(tag){
   adBusy(tag, false);
   if(tag==='helper_msgs' && hqIsOpen()){
-    hq.msgs.push({who:'bot', text:adFailText(), adNote:true}); hq.emo='sad'; hqRender();
-  } else toast(adFailText());
+    hq.msgs.push({who:'bot', text:adFailText(tag), adNote:true}); hq.emo='sad'; hqRender();
+  } else toast(adFailText(tag));
 }
 function adBusy(tag, on){
   if(tag==='helper_msgs'){ if(typeof hq!=='undefined' && hq && hq.msgs){ hq.adBusy=on; if(hqIsOpen()) hqRender(); } }
@@ -9635,6 +9642,12 @@ Object.assign(I18N.es, {"ad.note.nadia": "Ese fue tu último mensaje gratis de h
 Object.assign(I18N.pt, {"ad.note.nadia": "Essa foi sua última mensagem grátis de hoje. Quer continuar conversando? Assista a um vídeo curto e eu respondo mais 5 mensagens. Os anúncios são o meu ganha-pão 😊", "ad.note.coach": "Limite de hoje batido! Mais 5 mensagens por um vídeo curto. Anúncios são meu combustível 💪", "ad.note.guru": "Até um sábio precisa de uma tigela de arroz. Assista a um vídeo curto e nossa conversa continua por mais 5 mensagens.", "ad.note.genie": "Seus desejos de hoje acabaram… brincadeira, suas mensagens grátis! Assista a um vídeo e eu realizo mais 5 😄", "ad.more": "Para continuar a conversa, assista a um vídeo curto: você ganha mais {n} mensagens.", "ad.watch": "Assistir vídeo (+{n} mensagens)", "ad.loading": "Carregando o vídeo…", "ad.noNet": "Sem conexão com a internet. Conecte-se e tente de novo.", "ad.fail": "O vídeo não carregou: parece que não há conexão ou um bloqueador de anúncios está ativo. Tente de novo daqui a pouco.", "ad.closed": "O vídeo não foi até o fim, então não houve recompensa", "ad.thx": "Obrigado! Mais {n} mensagens, pode mandar 😊", "ad.stars": "+{n} ⭐ por um vídeo curto", "ad.starsLeft": "hoje restam {n} de {m}", "ad.starsDone": "Os vídeos por estrelas de hoje acabaram, volte amanhã", "ad.starsGot": "+{n} ⭐ no seu saldo, obrigado!", "ad.starsLog": "Vídeo", "house.t": "RoundTrack: timer de treino", "house.s": "Rounds, intervalos e Tabata", "house.b": "Abrir", "ad.testOn": "Anúncios de teste ligados: reinicie o app", "ad.testOff": "Anúncios de teste desligados: reinicie o app", "ad.logT": "Registro de anúncios", "ad.testOffBtn": "Desligar anúncios de teste", "ad.privacy": "Configurações de anúncios e privacidade"});
 Object.assign(I18N.de, {"ad.note.nadia": "Das war deine letzte kostenlose Nachricht für heute. Willst du weiterreden? Schau ein kurzes Video, dann beantworte ich 5 weitere Nachrichten. Von Werbung lebe ich 😊", "ad.note.coach": "Tageslimit geknackt! 5 weitere Nachrichten für ein kurzes Video. Werbung ist mein Treibstoff 💪", "ad.note.guru": "Auch ein Weiser braucht eine Schale Reis. Schau ein kurzes Video, und unser Gespräch geht 5 Nachrichten weiter.", "ad.note.genie": "Deine Wünsche für heute sind aufgebraucht… Spaß, deine kostenlosen Nachrichten! Schau ein Video, und ich erfülle dir 5 weitere 😄", "ad.more": "Um weiterzureden, schau ein kurzes Video – dann bekommst du {n} weitere Nachrichten.", "ad.watch": "Video ansehen (+{n} Nachrichten)", "ad.loading": "Video wird geladen…", "ad.noNet": "Keine Internetverbindung. Verbinde dich und versuch es noch mal.", "ad.fail": "Das Video wurde nicht geladen – anscheinend fehlt die Verbindung oder ein Werbeblocker ist aktiv. Versuch es etwas später noch mal.", "ad.closed": "Das Video wurde nicht zu Ende geschaut, daher keine Belohnung", "ad.thx": "Danke! {n} weitere Nachrichten – schreib los 😊", "ad.stars": "+{n} ⭐ für ein kurzes Video", "ad.starsLeft": "heute noch {n} von {m}", "ad.starsDone": "Für heute keine Videos für Sterne mehr – morgen wieder", "ad.starsGot": "+{n} ⭐ gutgeschrieben – danke!", "ad.starsLog": "Video", "house.t": "RoundTrack – Trainings-Timer", "house.s": "Runden, Intervalle und Tabata", "house.b": "Öffnen", "ad.testOn": "Testwerbung an – App neu starten", "ad.testOff": "Testwerbung aus – App neu starten", "ad.logT": "Werbe-Protokoll", "ad.testOffBtn": "Testwerbung ausschalten", "ad.privacy": "Werbe- und Datenschutzeinstellungen"});
 Object.assign(I18N.fr, {"ad.note.nadia": "C’était ton dernier message gratuit pour aujourd’hui. Tu veux continuer ? Regarde une courte vidéo et je répondrai à 5 messages de plus. La pub, c’est ce qui me fait vivre 😊", "ad.note.coach": "Limite du jour atteinte ! 5 messages de plus pour une courte vidéo. La pub, c’est mon carburant 💪", "ad.note.guru": "Même un sage a besoin d’un bol de riz. Regarde une courte vidéo et notre conversation continuera pendant 5 messages.", "ad.note.genie": "Tes vœux du jour sont épuisés… je plaisante, tes messages gratuits ! Regarde une vidéo et j’en exauce 5 de plus 😄", "ad.more": "Pour continuer, regarde une courte vidéo : tu auras {n} messages de plus.", "ad.watch": "Regarder la vidéo (+{n} messages)", "ad.loading": "Chargement de la vidéo…", "ad.noNet": "Pas de connexion internet. Connecte-toi et réessaie.", "ad.fail": "La vidéo ne s’est pas chargée : on dirait qu’il n’y a pas de connexion ou qu’un bloqueur de pub est actif. Réessaie un peu plus tard.", "ad.closed": "La vidéo n’a pas été regardée jusqu’au bout, pas de récompense", "ad.thx": "Merci ! {n} messages de plus, vas-y 😊", "ad.stars": "+{n} ⭐ pour une courte vidéo", "ad.starsLeft": "encore {n} sur {m} aujourd’hui", "ad.starsDone": "Plus de vidéos contre des étoiles aujourd’hui, reviens demain", "ad.starsGot": "+{n} ⭐ ajoutées, merci !", "ad.starsLog": "Vidéo", "house.t": "RoundTrack : minuteur d’entraînement", "house.s": "Rounds, intervalles et Tabata", "house.b": "Ouvrir", "ad.testOn": "Pubs de test activées : redémarre l’app", "ad.testOff": "Pubs de test désactivées : redémarre l’app", "ad.logT": "Journal des pubs", "ad.testOffBtn": "Désactiver les pubs de test", "ad.privacy": "Réglages des pubs et de la confidentialité"});
+Object.assign(I18N.ru, {"ad.noFill": "Сейчас нет подходящего ролика — такое бывает. Загляни чуть позже.", "ad.failAny": "Ролик не загрузился. Попробуй чуть позже."});
+Object.assign(I18N.en, {"ad.noFill": "No video is available right now — it happens. Check back a bit later.", "ad.failAny": "The video didn’t load. Try again a bit later."});
+Object.assign(I18N.es, {"ad.noFill": "Ahora no hay ningún video disponible; a veces pasa. Vuelve un poco más tarde.", "ad.failAny": "El video no se cargó. Inténtalo un poco más tarde."});
+Object.assign(I18N.pt, {"ad.noFill": "Não há nenhum vídeo disponível agora; às vezes acontece. Volte um pouco mais tarde.", "ad.failAny": "O vídeo não carregou. Tente de novo um pouco mais tarde."});
+Object.assign(I18N.de, {"ad.noFill": "Gerade ist kein Video verfügbar – das kommt vor. Schau etwas später wieder vorbei.", "ad.failAny": "Das Video wurde nicht geladen. Versuch es etwas später noch einmal."});
+Object.assign(I18N.fr, {"ad.noFill": "Aucune vidéo n’est disponible pour le moment, ça arrive. Reviens un peu plus tard.", "ad.failAny": "La vidéo ne s’est pas chargée. Réessaie un peu plus tard."});
 /* 7 нажатий на заголовок экрана «История» — тестовая реклама на своих телефонах (чтобы случайный клик не стоил аккаунта AdMob) */
 let adTapN=0, adTapAt=0;
 function adTitleTap(){
