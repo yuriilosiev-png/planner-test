@@ -97,12 +97,51 @@ final class AdsManager {
 
     boolean isTestMode() { return BuildConfig.AD_TEST || isOwnDevice() || prefs().getBoolean(K_TEST, false); }
 
-    /** Хэш устройства для списка своих телефонов (OwnDevice.OWN_DEVICES). */
-    String deviceHash() { return OwnDevice.hash(activity); }
+    void setTestMode(boolean on) { prefs().edit().putBoolean(K_TEST, on).apply(); }
+
+    /* ---------- журнал для тестового режима ---------- */
+    private final java.util.ArrayList<String> log = new java.util.ArrayList<>();
+
+    private void dbg(String msg) {
+        if (!isTestMode()) return;
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        String line = String.format(java.util.Locale.US, "%02d:%02d N %s",
+                c.get(java.util.Calendar.MINUTE), c.get(java.util.Calendar.SECOND), msg);
+        synchronized (log) {
+            log.add(line);
+            while (log.size() > 12) log.remove(0);
+        }
+    }
 
     String debugLog() {
         String head = "device " + OwnDevice.hash(activity) + (isOwnDevice() ? " — свой, тестовая реклама" : "") + "\n";
         synchronized (log) { return head + android.text.TextUtils.join("\n", log); }
+    }
+
+    /* ================= Согласие и запуск ================= */
+
+    void start() {
+        try {
+            consent = UserMessagingPlatform.getConsentInformation(activity);
+            ConsentRequestParameters params = new ConsentRequestParameters.Builder().build();
+            dbg("consent: start, status=" + consent.getConsentStatus());
+            consent.requestConsentInfoUpdate(activity, params,
+                    () -> {
+                        dbg("consent: ok, canRequestAds=" + consent.canRequestAds());
+                        UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, formError -> {
+                            if (formError != null) dbg("consent form err " + formError.getErrorCode());
+                            initIfAllowed();
+                        });
+                    },
+                    requestError -> {
+                        dbg("consent err " + requestError.getErrorCode() + " " + requestError.getMessage());
+                        initIfAllowed();
+                    });
+            initIfAllowed();   // согласие с прошлых запусков — не ждём сети
+        } catch (Throwable t) {
+            dbg("consent crash " + t);
+            consent = null;
+        }
     }
 
     private void initIfAllowed() {
