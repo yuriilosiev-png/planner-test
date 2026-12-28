@@ -14,6 +14,7 @@ ap.add_argument('--cut', default='', help='i0-i1:j0-j1[,...]: вырезать �
 ap.add_argument('--color', action='store_true', help='подогнать цвет/яркость каждого кадра к base (по области головы)')
 ap.add_argument('--endfix', type=int, default=0, help='последние N кадров плавно сдвинуть, чтобы последний совпал с base')
 ap.add_argument('--back', default='', help='i0-i1:j0-j1: после кадра i играть начало назад от кадра j')
+ap.add_argument('--low0', type=int, default=0, help='ниже строки Y исходника брать картинку из кадра 0 (лишний дым у лампы)')
 ap.add_argument('--rose', action='store_true', help='фон не пурпурный, а малиновый (Kling 4.0 Omni): вырезание заливкой от краёв, с тенью')
 o = ap.parse_args()
 pr = subprocess.run(['ffprobe','-v','error','-select_streams','v','-show_entries','stream=width,height','-of','json',o.src], capture_output=True, text=True)
@@ -28,6 +29,13 @@ if o.cut:
         e, i, j = min((float(np.abs(sm[i] - sm[j]).mean()), i, j) for i in range(i0, i1+1) for j in range(j0, j1+1))
         keep[i+1:j] = False; print('вырезаны кадры', i+1, '..', j-1, 'разница на стыке %.2f' % e)
     fr = fr[keep]
+if o.low0:
+    y0 = o.low0; t = np.clip((np.arange(h) - y0) / 24, 0, 1)[:, None, None]
+    nf = np.empty_like(fr); f0_ = fr[0].astype(np.float32)
+    for q in range(len(fr)):
+        x = fr[q].astype(np.float32); sm_ = (x[..., 0] > 165) & (x[..., 2] > 190) & (x[..., 1] > 45) & (np.arange(h)[:, None] > y0 - 55)
+        x[sm_] = f0_[5, 5]; nf[q] = (x * (1 - t) + f0_ * t).round().astype(np.uint8)
+    fr = nf
 if o.back:   # концовка = начало ролика задом наперёд (если персонаж не вернулся в исходную позу)
     (i0, i1), (j0, j1) = [tuple(map(int, q.split('-'))) for q in o.back.split(':')]
     sm = fr[:, ::4, ::4].astype(np.int16)
