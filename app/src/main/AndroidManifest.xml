@@ -33,6 +33,11 @@
          вернёт пустой список, hasVoiceInput() скажет «нет» — и микрофоны не
          появятся ни у кого. RECORD_AUDIO не нужен: пишет системный распознаватель. -->
     <queries>
+        <!-- Защита AdMob: телефон с нашими тестовыми сборками получает только тестовую рекламу -->
+        <package android:name="com.losev.planner.test" />
+        <package android:name="com.losev.planner.test.debug" />
+        <package android:name="com.losiev.dohodly.debug" />
+        <package android:name="com.losiev.defianalytics.debug" />
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
