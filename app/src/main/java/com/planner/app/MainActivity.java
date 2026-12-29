@@ -1636,7 +1636,7 @@ public class MainActivity extends Activity {
         if (webView.canGoBack() && !previousIsFilePage()) {
             webView.goBack();
         } else {
-            // 1.7.13: перед выходом страница может показать плашку «Оцените» (1-й, 3-й, 5-й, 15-й выход)
+            // 1.7.13: перед выходом страница может показать плашку «Оцените» (1-й, 3-й, 10-й, 30-й выход)
             try {
                 webView.evaluateJavascript("(window.rateOnExit?rateOnExit():0)+''", r -> {
                     if (r == null || !r.contains("1")) backOut();
