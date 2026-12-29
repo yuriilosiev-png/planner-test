@@ -33,6 +33,8 @@
 //   - versionCode=19, versionName="1.7.10": быстрый запуск из копии на телефоне;
 //     по замечаниям Play Console — R8 (proguard-rules.pro) и edge-to-edge без
 //     setStatusBarColor/setNavigationBarColor (тема PlannerTheme, WindowCompat).
+//   - versionCode=24, versionName="1.7.15": обновление и оценка — окнами Google Play снизу
+//     (гибкое обновление с загрузкой в фоне; оценка на выходе без своей плашки)
 //   - versionCode=23, versionName="1.7.14": свои телефоны (стоит тестовая сборка или хэш
 //     в OwnDevice) автоматически получают только тестовую рекламу — защита аккаунта AdMob
 //   - versionCode=22, versionName="1.7.13": реклама AdMob (баннер на «Истории», ролики за
@@ -72,8 +74,8 @@ android {
         buildConfigField "String", "PAGES_PATH", plannerTest ? '"/planner-test/"' : '"/planner/"'
         minSdkVersion 24
         targetSdkVersion 36
-        versionCode 23
-        versionName "1.7.14"
+        versionCode 24
+        versionName "1.7.15"
         // 1.7.13: тестовая сборка всегда показывает тестовую рекламу Google
         buildConfigField "boolean", "AD_TEST", plannerTest ? "true" : "false"
     }

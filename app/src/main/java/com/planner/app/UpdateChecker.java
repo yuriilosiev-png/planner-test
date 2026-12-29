@@ -18,6 +18,8 @@ import com.google.android.play.core.appupdate.AppUpdateManager;
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
 import com.google.android.play.core.appupdate.AppUpdateOptions;
 import com.google.android.play.core.install.model.AppUpdateType;
+import com.google.android.play.core.install.InstallStateUpdatedListener;
+import com.google.android.play.core.install.model.InstallStatus;
 import com.google.android.play.core.install.model.UpdateAvailability;
 
 /**
@@ -28,7 +30,8 @@ import com.google.android.play.core.install.model.UpdateAvailability;
  *  - если есть — тихое уведомление «Доступна новая версия», один раз на каждую версию;
  *  - нажатие открывает обновление прямо в приложении, без перехода в магазин;
  *  - после обновления (или если версия уже свежая) уведомление снимается.
- * Внутри приложения то же самое показывает плашка «Доступно обновление» на странице.
+ * 1.7.15: внутри приложения новую версию предлагает само окно Google Play (гибкое обновление):
+ * загрузка в фоне, потом полоска «Перезапустить»; вышел из приложения — ставится само.
  */
 final class UpdateChecker {
 
@@ -68,7 +71,7 @@ final class UpdateChecker {
             m.getAppUpdateInfo()
                     .addOnSuccessListener(info -> {
                         boolean available = info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE
-                                && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE);
+                                && typeFor(info) >= 0;
                         int code = info.availableVersionCode();
                         if (available) notifyOnce(app, code);
                         else if (info.updateAvailability() == UpdateAvailability.UPDATE_NOT_AVAILABLE) clear(app);
@@ -80,44 +83,72 @@ final class UpdateChecker {
         }
     }
 
-    /** Запустить обновление внутри приложения (полноэкранное окно Google Play). */
-    static void start(final Activity a) {
+    /** 1.7.15: гибкое обновление — окно Google Play снизу, загрузка идёт в фоне.
+     *  Полноэкранное — только если Play гибкое не разрешает. -1 — нельзя никакое. */
+    private static int typeFor(AppUpdateInfo info) {
+        if (info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE)) return AppUpdateType.FLEXIBLE;
+        if (info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE)) return AppUpdateType.IMMEDIATE;
+        return -1;
+    }
+
+    // слушатель загрузки один на процесс: повторный показ окна не должен плодить копии
+    private static AppUpdateManager flow;
+    private static InstallStateUpdatedListener listener;
+    private static boolean downloaded = false;
+
+    /** Показать окно обновления Google Play. orStore — если показать нельзя, открыть
+     *  страницу в магазине (человек сам нажал уведомление); иначе просто промолчать. */
+    static void start(final MainActivity a, final boolean orStore) {
         try {
-            final AppUpdateManager m = AppUpdateManagerFactory.create(a);
-            m.getAppUpdateInfo().addOnSuccessListener(info -> {
-                int av = info.updateAvailability();
-                if ((av == UpdateAvailability.UPDATE_AVAILABLE && info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE))
-                        || av == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
-                    launch(m, info, a);
-                } else {
+            if (flow == null) flow = AppUpdateManagerFactory.create(a.getApplicationContext());
+            flow.getAppUpdateInfo().addOnSuccessListener(info -> {
+                if (a.isFinishing() || a.isDestroyed()) return;
+                if (info.installStatus() == InstallStatus.DOWNLOADED) { ready(); return; }
+                int type = typeFor(info);
+                if (info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && type >= 0) {
+                    launch(info, a, type, orStore);
+                } else if (orStore) {
                     openStore(a);
                 }
-            }).addOnFailureListener(e -> openStore(a));
+            }).addOnFailureListener(e -> { if (orStore) openStore(a); });
         } catch (Throwable t) {
-            openStore(a);
+            if (orStore) openStore(a);
         }
     }
 
-    /** Обновление прервали (свернули приложение) — продолжить при возврате. */
-    static void resumeIfInProgress(final Activity a) {
+    @SuppressWarnings("deprecation")
+    private static void launch(AppUpdateInfo info, MainActivity a, int type, boolean orStore) {
         try {
-            final AppUpdateManager m = AppUpdateManagerFactory.create(a);
-            m.getAppUpdateInfo().addOnSuccessListener(info -> {
-                if (info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS) {
-                    launch(m, info, a);
-                }
+            if (listener == null) {
+                listener = state -> { if (state.installStatus() == InstallStatus.DOWNLOADED) ready(); };
+                flow.registerListener(listener);
+            }
+            flow.startUpdateFlowForResult(info, a,
+                    AppUpdateOptions.newBuilder(type).build(), REQ_UPDATE);
+        } catch (Throwable t) {
+            if (orStore) openStore(a);
+        }
+    }
+
+    private static void ready() {
+        downloaded = true;
+        MainActivity.updateDownloaded();
+    }
+
+    /** Возврат в приложение или запуск: загрузка могла закончиться без нас. */
+    static void checkDownloaded(Context ctx) {
+        try {
+            if (flow == null) flow = AppUpdateManagerFactory.create(ctx.getApplicationContext());
+            flow.getAppUpdateInfo().addOnSuccessListener(info -> {
+                if (info.installStatus() == InstallStatus.DOWNLOADED) ready();
             });
         } catch (Throwable ignored) { }
     }
 
-    @SuppressWarnings("deprecation")
-    private static void launch(AppUpdateManager m, AppUpdateInfo info, Activity a) {
-        try {
-            m.startUpdateFlowForResult(info, a,
-                    AppUpdateOptions.newBuilder(AppUpdateType.IMMEDIATE).build(), REQ_UPDATE);
-        } catch (Throwable t) {
-            openStore(a);
-        }
+    /** Поставить загруженное. Приложение на экране — перезапустится; в фоне — тихо. */
+    static void complete() {
+        if (!downloaded || flow == null) return;
+        try { flow.completeUpdate(); downloaded = false; } catch (Throwable ignored) { }
     }
 
     private static void openStore(Activity a) {

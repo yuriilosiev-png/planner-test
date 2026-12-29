@@ -400,13 +400,14 @@ public class MainActivity extends Activity {
     private boolean handleUpdateIntent(Intent intent) {
         if (intent == null || !UpdateChecker.ACTION_UPDATE.equals(intent.getAction())) return false;
         intent.setAction(null);
-        UpdateChecker.start(this);
+        UpdateChecker.start(this, true);
         return true;
     }
 
     /** 1.7.13: есть ли новая версия в Play — сообщаем странице, она покажет плашку «Обновить».
      *  Разрешение на уведомления спрашивать не нужно: Планер запрашивает его при первом запуске. */
     void checkAppUpdate() {
+        UpdateChecker.checkDownloaded(this);
         UpdateChecker.check(this, (available, code) -> {
             if (available) callJs("window.onAppUpdateAvailable&&onAppUpdateAvailable(" + code + ")");
         });
@@ -804,7 +805,28 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void startAppUpdate() {
             MainActivity a = activityRef.get(); if (a == null) return;
-            a.runOnUiThread(() -> UpdateChecker.start(a));
+            a.runOnUiThread(() -> UpdateChecker.start(a, true));
+        }
+
+        /** 1.7.15: предложить обновление окном Google Play. Нельзя показать — молчим. */
+        @JavascriptInterface
+        public void offerAppUpdate() {
+            MainActivity a = activityRef.get(); if (a == null) return;
+            a.runOnUiThread(() -> UpdateChecker.start(a, false));
+        }
+
+        /** 1.7.15: «Перезапустить» — поставить загруженное обновление. */
+        @JavascriptInterface
+        public void installAppUpdate() {
+            MainActivity a = activityRef.get(); if (a == null) return;
+            a.runOnUiThread(UpdateChecker::complete);
+        }
+
+        /** 1.7.15: на выходе сразу окно оценки Google Play, после него приложение закрывается. */
+        @JavascriptInterface
+        public void reviewThenExit() {
+            MainActivity a = activityRef.get(); if (a == null) return;
+            a.runOnUiThread(a::reviewThenExit);
         }
 
         /** Есть ли нативный мост (JS проверяет, чтобы решить какие кнопки показать). */
@@ -1359,6 +1381,10 @@ public class MainActivity extends Activity {
             handleVoiceResult(resultCode, data);
             return;
         }
+        if (requestCode == UpdateChecker.REQ_UPDATE) {
+            callJs("window.onAppUpdateChoice&&onAppUpdateChoice(" + (resultCode == RESULT_OK ? 1 : 0) + ")");
+            return;
+        }
         if (requestCode != REQ_PICK_BACKUP) return;
         if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             callJs("window.onNativeImportResult && window.onNativeImportResult('cancel','','')");
@@ -1604,6 +1630,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (exitPending) { backOut(); return; }   // второй «назад», пока Play готовит окно оценки
         // на служебную страницу чтения (file://) «назад» не ведёт никогда —
         // там приложение не запущено, человек увидел бы пустой экран
         if (webView.canGoBack() && !previousIsFilePage()) {
@@ -1622,7 +1649,48 @@ public class MainActivity extends Activity {
 
     /** Обычный системный «назад» с главного экрана (на Android 12+ задача уходит в фон, не убивается). */
     void backOut() {
+        exitPending = false;
+        leaving = true;
         if (!isFinishing()) super.onBackPressed();
+    }
+
+    private boolean exitPending = false;   // ждём окно оценки, после него выходим
+    private boolean leaving = false;       // человек вышел сам, а не открыл поверх файл или рекламу
+
+    /** 1.7.15: окно оценки Google Play при выходе. Покажет ли его Play, решает Play и нам
+     *  не сообщает, поэтому выходим в любом случае; окно готовится дольше 2,5 с — без него. */
+    void reviewThenExit() {
+        if (exitPending) return;
+        exitPending = true;
+        final boolean[] shown = { false };
+        webView.postDelayed(() -> { if (exitPending && !shown[0]) backOut(); }, 2500);
+        try {
+            final com.google.android.play.core.review.ReviewManager rm =
+                    com.google.android.play.core.review.ReviewManagerFactory.create(this);
+            rm.requestReviewFlow().addOnCompleteListener(task -> {
+                if (!exitPending || isFinishing()) return;      // уже вышли
+                if (!task.isSuccessful()) { backOut(); return; }
+                shown[0] = true;
+                rm.launchReviewFlow(this, task.getResult())
+                        .addOnCompleteListener(t -> { if (exitPending) backOut(); });
+            });
+        } catch (Throwable t) {
+            Log.w(TAG, "in-app review unavailable", t);
+            backOut();
+        }
+    }
+
+    /** Обновление загружено — страница покажет полоску «Перезапустить». */
+    static void updateDownloaded() {
+        final MainActivity a = sInstance != null ? sInstance.get() : null;
+        if (a != null) a.runOnUiThread(() ->
+                a.callJs("window.onAppUpdateDownloaded&&onAppUpdateDownloaded()"));
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (leaving) UpdateChecker.complete();   // вышел с загруженным обновлением — ставим тихо
     }
 
     private boolean previousIsFilePage() {
@@ -1642,7 +1710,8 @@ public class MainActivity extends Activity {
         super.onResume();
         webView.onResume();
         if (ads != null) ads.onResume();
-        UpdateChecker.resumeIfInProgress(this);
+        leaving = false;
+        UpdateChecker.checkDownloaded(this);
     }
 
     @Override

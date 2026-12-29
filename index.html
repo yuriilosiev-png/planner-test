@@ -697,6 +697,10 @@ label.gm-lbl span, .field label.gm-lbl span{color:var(--muted);font-weight:400;f
   padding:11px 18px;border-radius:12px;font-size:14px;z-index:200;opacity:0;
   transition:.25s;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:90%;
 }
+#updReady{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:90;display:flex;align-items:center;gap:12px;
+  padding:10px 10px 10px 16px;border-radius:14px;background:#202124;color:#e8eaed;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
+#updReady span{flex:1}
+#updReady button{border:0;border-radius:18px;padding:9px 16px;background:#a8c7fa;color:#062e6f;font:inherit;font-weight:600}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
 /* Header right + gear */
@@ -9166,6 +9170,14 @@ function openGoalTemplate(k){
    Браузер/PWA (нет AndroidBridge) — плашки нет. */
 const APP_RELEASES = [
   // 1.7.14 — вышла в Google Play 28.12.2026
+  // 1.7.15 — live:true поставить, когда версия выйдет в Google Play
+  { code:24, name:'1.7.15', live:false, notes:{
+    ru:['Обновление теперь загружается в фоне — можно продолжать пользоваться приложением'],
+    en:['Updates now download in the background while you keep using the app'],
+    es:['Las actualizaciones se descargan en segundo plano mientras sigues usando la app'],
+    pt:['As atualizações agora são baixadas em segundo plano enquanto você usa o app'],
+    de:['Updates werden jetzt im Hintergrund geladen, während du die App weiter nutzt'],
+    fr:['Les mises à jour se téléchargent en arrière-plan pendant que tu utilises l’appli']}},
   { code:23, name:'1.7.14', live:true, notes:{
     ru:['Исправления и улучшения рекламы'], en:['Ad fixes and improvements'], es:['Correcciones y mejoras de anuncios'],
     pt:['Correções e melhorias de anúncios'], de:['Fehlerbehebungen und Verbesserungen bei Werbung'], fr:['Corrections et améliorations des pubs']}},
@@ -9394,6 +9406,7 @@ function openWhatsNew(){
 }
 
 function updateBannerHTML(){
+  if(updNative()) return '';   // 1.7.15: предлагает само окно Google Play
   const rel=pendingReleases();
   if(!rel.length || updSnoozed(rel[0].code)) return '';
   return `<div class="ev-banners">
@@ -9620,7 +9633,38 @@ function rwAdGranted(){
 }
 
 /* обновление из Google Play: нативная проверка (1.7.13) */
-window.onAppUpdateAvailable=function(code){ track('update_available', {code:String(code)}); };
+/* 1.7.15: новую версию предлагает окно Google Play снизу экрана (гибкое обновление).
+   Одну версию — не чаще раза в 3 дня, и никогда поверх открытого окна или чата.
+   Согласился — загрузка в фоне, потом полоска «Перезапустить»; вышел — ставится само. */
+let _updAt=0;
+function updNative(){ try{ return typeof AndroidBridge!=='undefined' && typeof AndroidBridge.offerAppUpdate==='function'; }catch(e){ return false; } }
+function updCheck(){
+  if(typeof AndroidBridge==='undefined' || typeof AndroidBridge.checkAppUpdate!=='function') return;
+  if(Date.now()-_updAt < 12*36e5) return;
+  _updAt=Date.now();
+  setTimeout(()=>{ try{ AndroidBridge.checkAppUpdate(); }catch(e){} }, 1500);
+}
+window.onAppUpdateAvailable=function(code){
+  track('update_available', {code:String(code)});
+  if(!updNative() || updSnoozed(code)) return;
+  if(document.hidden || hqIsOpen() || document.querySelector('.tour-ov') || document.getElementById('modalBg').classList.contains('show')){ _updAt=0; return; }
+  try{ localStorage.setItem(UPD_SNOOZE_KEY, JSON.stringify({code, until:Date.now()+UPD_SNOOZE_DAYS*864e5})); }catch(e){}
+  try{ AndroidBridge.offerAppUpdate(); }catch(e){}
+};
+window.onAppUpdateChoice=function(ok){ track(ok ? 'update_accept' : 'update_decline'); };
+window.onAppUpdateDownloaded=function(){
+  if(document.getElementById('updReady')) return;
+  const d=document.createElement('div');
+  d.id='updReady';
+  d.innerHTML=`<span>${tr('upd.ready')}</span><button onclick="AndroidBridge.installAppUpdate()">${tr('upd.restart')}</button>`;
+  document.body.appendChild(d);
+};
+Object.assign(I18N.ru, {'upd.ready':'Обновление загружено','upd.restart':'Перезапустить'});
+Object.assign(I18N.en, {'upd.ready':'Update downloaded','upd.restart':'Restart'});
+Object.assign(I18N.es, {'upd.ready':'Actualización descargada','upd.restart':'Reiniciar'});
+Object.assign(I18N.pt, {'upd.ready':'Atualização baixada','upd.restart':'Reiniciar'});
+Object.assign(I18N.de, {'upd.ready':'Update heruntergeladen','upd.restart':'Neu starten'});
+Object.assign(I18N.fr, {'upd.ready':'Mise à jour téléchargée','upd.restart':'Redémarrer'});
 
 /* окно согласия на рекламу (ЕЭЗ, Великобритания, Швейцария) — по правилам Google его можно открыть снова */
 function adPrivacyHTML(){
@@ -9631,9 +9675,9 @@ function adsInit(){
   if(!adsOn()) return;
   adLaunchTick();
   try{ AndroidBridge.setHouseTexts(t('house.t'), t('house.s'), t('house.b')); }catch(e){}
-  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible'){ adLaunchTick(); adBannerSync(); } });
+  document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='visible'){ adLaunchTick(); adBannerSync(); updCheck(); } });
   setTimeout(adBannerSync, 300);
-  try{ if(typeof AndroidBridge.checkAppUpdate==='function') setTimeout(()=>AndroidBridge.checkAppUpdate(), 1500); }catch(e){}
+  updCheck();
 }
 
 Object.assign(I18N.ru, {"ad.note.nadia": "Это было последнее бесплатное сообщение на сегодня. Хочешь поговорить ещё — посмотри короткий ролик, и я отвечу ещё на 5 сообщений. Реклама — это то, на что я работаю 😊", "ad.note.coach": "Лимит на сегодня выбит! Ещё 5 сообщений — за один короткий ролик. Реклама — моё топливо 💪", "ad.note.guru": "Даже мудрецу нужна чаша риса. Посмотри короткий ролик — и наша беседа продлится ещё на 5 сообщений.", "ad.note.genie": "Желания на сегодня закончились… шучу, бесплатные сообщения! Посмотри ролик — и я исполню ещё 5 😄", "ad.more": "Чтобы продолжить разговор, посмотри короткий ролик — получишь ещё {n} сообщений.", "ad.watch": "Смотреть ролик (+{n} сообщений)", "ad.loading": "Загрузка ролика…", "ad.noNet": "Нет связи с интернетом. Подключись и попробуй ещё раз.", "ad.fail": "Ролик не загрузился — похоже, нет связи или включён блокировщик рекламы. Попробуй чуть позже.", "ad.closed": "Ролик не досмотрен — награда не начислена", "ad.thx": "Спасибо! Ещё {n} сообщений — пиши 😊", "ad.stars": "+{n} ⭐ за короткий ролик", "ad.starsLeft": "сегодня ещё {n} из {m}", "ad.starsDone": "Ролики за звёзды на сегодня закончились — завтра снова", "ad.starsGot": "+{n} ⭐ на счёт — спасибо!", "ad.starsLog": "Ролик", "house.t": "RoundTrack — таймер тренировок", "house.s": "Раунды, интервалы и табата", "house.b": "Открыть", "ad.testOn": "Тестовая реклама включена — перезапусти приложение", "ad.testOff": "Тестовая реклама выключена — перезапусти приложение", "ad.logT": "Журнал рекламы", "ad.testOffBtn": "Выключить тестовую рекламу", "ad.privacy": "Настройки рекламы и конфиденциальности"});
@@ -9774,6 +9818,8 @@ function rateOnExit(){
     r.exits=(r.exits||0)+1; rateSave(r);
     if(!RATE_EXITS.includes(r.exits)) return 0;
     track('rate_prompt',{exit:r.exits});
+    // 1.7.15: сразу окно Google Play, без своей плашки (правила Play: перед окном ничего не спрашивать)
+    if(typeof AndroidBridge.reviewThenExit==='function'){ AndroidBridge.reviewThenExit(); return 1; }
     _rateExitOpen=true;
     showModal(`
       <h2>${tr('rate.titleExit')}</h2>
