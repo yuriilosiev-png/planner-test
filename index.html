@@ -697,9 +697,10 @@ label.gm-lbl span, .field label.gm-lbl span{color:var(--muted);font-weight:400;f
   padding:11px 18px;border-radius:12px;font-size:14px;z-index:200;opacity:0;
   transition:.25s;pointer-events:none;box-shadow:0 6px 24px rgba(0,0,0,.4);max-width:90%;
 }
-#updReady{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:90;display:flex;align-items:center;gap:12px;
+#updReady{position:fixed;left:12px;right:12px;bottom:calc(152px + env(safe-area-inset-bottom,0px));z-index:90;display:flex;align-items:center;gap:12px;
   padding:10px 10px 10px 16px;border-radius:14px;background:#202124;color:#e8eaed;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.45)}
 #updReady span{flex:1}
+#updReady i{font-style:normal;padding:8px;color:#9aa0a6}
 #updReady button{border:0;border-radius:18px;padding:9px 16px;background:#a8c7fa;color:#062e6f;font:inherit;font-weight:600}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
@@ -9656,7 +9657,7 @@ window.onAppUpdateDownloaded=function(){
   if(document.getElementById('updReady')) return;
   const d=document.createElement('div');
   d.id='updReady';
-  d.innerHTML=`<span>${tr('upd.ready')}</span><button onclick="AndroidBridge.installAppUpdate()">${tr('upd.restart')}</button>`;
+  d.innerHTML=`<span>${tr('upd.ready')}</span><button onclick="AndroidBridge.installAppUpdate()">${tr('upd.restart')}</button><i onclick="this.parentNode.remove()">✕</i>`;
   document.body.appendChild(d);
 };
 Object.assign(I18N.ru, {'upd.ready':'Обновление загружено','upd.restart':'Перезапустить'});
