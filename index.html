@@ -860,6 +860,30 @@ label.gm-lbl span, .field label.gm-lbl span{color:var(--muted);font-weight:400;f
 .rw-emos{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
 .rw-eb{font-size:24px;width:44px;height:44px;border-radius:12px;background:var(--surface2);border:2px solid transparent}
 .rw-eb.on{border-color:var(--accent)}
+.dn-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dn-card{position:relative;aspect-ratio:3/4.3;border-radius:16px;overflow:hidden;padding:0;border:1px solid var(--line);background:#1a1024;box-shadow:0 4px 14px rgba(0,0,0,.22);text-align:left}
+.dn-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.18);transform-origin:50% 60%}
+.dn-card.off img{filter:saturate(.45) brightness(.62)}
+.dn-play{position:absolute;right:7px;top:7px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px}
+.dn-cap{position:absolute;left:0;right:0;bottom:0;padding:34px 9px 9px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.82));display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+.dn-cap b{font-size:14.5px;font-weight:800}.dn-cap i{font-style:normal;font-size:11.5px;opacity:.85;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.dn-cap em{font-style:normal;font-weight:800;font-size:12.5px;margin-top:7px;background:#f5b301;color:#3a2600;border-radius:999px;padding:3px 10px}
+.dn-cap em.nd{background:none;color:#ffd766;padding:0;margin-top:4px;font-size:12px}
+.dn-cap u{display:block;width:100%;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:8px;overflow:hidden}.dn-cap u s{display:block;height:100%;background:#f5b301}
+.dn-mimg{height:230px;border-radius:16px;overflow:hidden;margin:6px 0 12px}.dn-mimg img{width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+.dn-need{font-weight:800;font-size:20px;text-align:center;margin-bottom:4px}
+#dnOv{position:fixed;inset:0;z-index:9999;background:#000;overflow:hidden;color:#fff}
+#dnOv .bg{position:absolute;inset:-40px;background-size:cover;background-position:center;filter:blur(26px) brightness(.5)}
+#dnOv video{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .35s}
+#dnOv.on video{opacity:1}
+#dnOv .ld{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:17px}#dnOv.on .ld{display:none}
+#dnOv .ld i{font-style:normal;opacity:.8;min-height:20px}
+#dnOv .sp{width:46px;height:46px;border-radius:50%;border:4px solid rgba(255,255,255,.25);border-top-color:#f5b301;animation:dnsp 1s linear infinite}@keyframes dnsp{to{transform:rotate(360deg)}}
+#dnOv .x{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top,0px));width:42px;height:42px;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:18px}
+#dnOv .pb{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(255,255,255,.18)}#dnOv .pb s{display:block;height:100%;width:0;background:#f5b301}
+#dnOv .end{position:absolute;left:0;right:0;bottom:0;padding:110px 20px calc(30px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.86));display:none;flex-direction:column;align-items:center;gap:14px}#dnOv.fin .end{display:flex}
+#dnOv .end b{font-size:22px}#dnOv .end div{display:flex;gap:10px}#dnOv .end button{padding:12px 20px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:15px}
+#dnOv .end .ag{background:#f5b301;color:#3a2600;font-weight:800}#dnOv.broke .ag{display:none}
 .rw-in{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--txt);margin:4px 0 12px}
 /* «Незавершённые» внутри «Истории» */
 .un-hist{margin:4px 0 6px}
@@ -6022,6 +6046,10 @@ function rwInit(){
     state.rewards = RW_DEFAULTS.map((d,i)=>({id:'rw'+Date.now().toString(36)+i, emoji:d.emoji, name:'', nameKey:d.key, price:d.price}));
   }
   if(!Array.isArray(state.rewardBuys)) state.rewardBuys = [];
+  // только тестовая версия: один раз 200 ⭐, чтобы проверить танцы
+  if(/\/planner-test\//.test(location.pathname) && !state.dnTest && !state.demo){
+    state.dnTest = 1; state.rewardBuys.push({id:'test', emoji:'🧪', name:'200 ⭐ (test)', price:-200, date:todayStr(), at:Date.now()}); save();
+  }
 }
 
 /* баллы задачи: сколько дала (got) и сколько могла дать (max) */
@@ -6155,6 +6183,7 @@ function renderRewards(){
     ${warn}
   </div>
   ${rwAdHTML()}
+  ${dnHTML(bal)}
   <div class="sec-title">${t('rw.shop')}</div>
   <div class="rw-shop">${shop}</div>
   <button class="rw-add" onclick="rwEdit()">＋ ${t('rw.add')}</button>
@@ -9633,6 +9662,84 @@ function rwAdGranted(){
   try{ hpChar.event('reward'); }catch(e){}
 }
 
+/* ===== Танцы помощников: 50 ⭐ за один просмотр =====
+   Ролик качается целиком только по нажатию «Смотреть»; звёзды списываются, когда танец
+   уже пошёл на экране. Не загрузился — ничего не списано. Гуру — ролик ещё не снят. */
+const DN_PRICE = 50;
+const DN = [ {p:'nadia', f:'nadia-tango'}, {p:'genie', f:'genie-disco'}, {p:'coach', f:'max-break'} ];
+function dnBal(){ return rewardsLedger().balance; }
+function dnHTML(bal){
+  const list = DN.slice().sort((a,b)=>(b.p===state.coach)-(a.p===state.coach));
+  return `<div class="sec-title">${t('dn.title')}</div><div class="dn-row">${list.map(d=>{
+    const can = bal>=DN_PRICE;
+    return `<button class="dn-card${can?'':' off'}" onclick="dnAsk('${d.p}')">
+      <img src="coach/dance/${d.f}.webp" alt="" loading="lazy">
+      <span class="dn-play">${can?'▶':'🔒'}</span>
+      <span class="dn-cap"><b>${t('dn.'+d.p)}</b><i>${esc(hpName(d.p).split(' ').pop())}</i>
+      ${can ? `<em>${DN_PRICE} ⭐</em>` : `<u><s style="width:${Math.round(bal/DN_PRICE*100)}%"></s></u><em class="nd">${bal} / ${DN_PRICE} ⭐</em>`}</span></button>`;
+  }).join('')}</div>`;
+}
+function dnAsk(p){
+  const d=DN.find(x=>x.p===p), bal=dnBal(); if(!d) return;
+  const img=`<div class="dn-mimg"><img src="coach/dance/${d.f}.webp" alt=""></div>`;
+  if(bal<DN_PRICE){
+    track('dance_need',{who:p, bal});
+    const ad = adsOn() && rwAdLeft()>0;
+    showModal(`<h2>${t('dn.'+p)} · ${esc(hpName(p))}</h2>${img}<div class="dn-need">${t('dn.need',{n:DN_PRICE-bal})}</div>
+      <div class="hint">${t('dn.needHint')}</div>
+      <div class="modal-btns"><button class="ghost" onclick="closeModal()">${t('dn.close')}</button>
+      ${ad?`<button class="primary" onclick="closeModal();adShow('stars')">▶ ${t('ad.stars',{n:RW_AD_STARS})}</button>`:''}</div>`);
+    return;
+  }
+  showModal(`<h2>${t('dn.'+p)} · ${esc(hpName(p))}</h2>${img}<div class="hint">${t('dn.buyQ',{p:DN_PRICE, b:bal-DN_PRICE})}</div>
+    <div class="modal-btns"><button class="ghost" onclick="closeModal()">${t('btn.cancel')}</button>
+    <button class="primary" onclick="closeModal();dnOpen('${p}')">▶ ${t('dn.watch')}</button></div>`);
+}
+let dn=null;            // открытый показ
+const dnBlobs={};       // скачанные ролики этого запуска
+function dnOpen(p){
+  const d=DN.find(x=>x.p===p); if(!d || dnBal()<DN_PRICE) return;
+  dnClose();
+  const ov=document.createElement('div'); ov.id='dnOv';
+  ov.innerHTML=`<div class="bg" style="background-image:url(coach/dance/${d.f}.webp)"></div><video playsinline></video>
+    <div class="ld"><div class="sp"></div><b>${t('dn.load')}</b><i></i></div>
+    <button class="x" onclick="dnClose()">✕</button><div class="pb"><s></s></div>
+    <div class="end"><b>${t('dn.liked')}</b><div><button class="ag" onclick="dnOpen('${p}')">${t('dn.again',{p:DN_PRICE})}</button><button onclick="dnClose()">${t('dn.close')}</button></div></div>`;
+  document.body.appendChild(ov);
+  const v=ov.querySelector('video'), run=dn={ov, v, p, paid:false, ab:new AbortController()};
+  const fail=()=>{ if(dn!==run || run.paid) return; dnClose(); toast(t('dn.fail')); track('dance_fail',{who:p}); };
+  run.tm=setTimeout(fail, 60000);
+  v.addEventListener('playing', ()=>{
+    if(dn!==run || run.paid) return;
+    run.paid=true; clearTimeout(run.tm); ov.classList.add('on');
+    rwInit(); state.rewardBuys.push({id:'d'+Date.now().toString(36), dance:p, emoji:'💃', name:t('dn.log')+': '+t('dn.'+p)+', '+hpName(p), price:DN_PRICE, date:todayStr(), at:Date.now()});
+    save(); render(); track('dance_play',{who:p});
+  });
+  v.addEventListener('timeupdate', ()=>{ if(v.duration) ov.querySelector('.pb s').style.width=(v.currentTime/v.duration*100)+'%'; });
+  v.addEventListener('ended', ()=>{ ov.classList.toggle('broke', dnBal()<DN_PRICE); ov.classList.add('fin'); track('dance_end',{who:p}); });
+  v.addEventListener('error', fail);
+  dnLoad(d.f, run.ab.signal, x=>{ ov.querySelector('.ld i').textContent=x+'%'; }).then(u=>{ if(dn!==run) return; v.src=u; return v.play(); }).catch(fail);
+}
+async function dnLoad(f, signal, prog){
+  if(dnBlobs[f]) return dnBlobs[f];
+  const res=await fetch('coach/dance/'+f+'.mp4', {signal}); if(!res.ok) throw new Error('http '+res.status);
+  const all=+res.headers.get('content-length')||0, rd=res.body.getReader(), parts=[]; let n=0;
+  for(;;){ const {done,value}=await rd.read(); if(done) break; parts.push(value); n+=value.length; if(all) prog(Math.min(100,Math.round(n/all*100))); }
+  return dnBlobs[f]=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
+}
+function dnClose(){
+  if(!dn) return false;
+  const d=dn; dn=null; clearTimeout(d.tm); try{ d.ab.abort(); }catch(e){} try{ d.v.pause(); d.v.removeAttribute('src'); d.v.load(); }catch(e){}
+  d.ov.remove(); return true;
+}
+document.addEventListener('visibilitychange', ()=>{ if(!dn || !dn.paid || dn.v.ended) return; if(document.hidden) dn.v.pause(); else dn.v.play().catch(()=>{}); });
+Object.assign(I18N.ru, {'dn.title':"Танцы помощников", 'dn.nadia':"Танго", 'dn.genie':"Диско", 'dn.coach':"Брейк-данс", 'dn.buyQ':"Спишется {p} ⭐ за один просмотр, останется {b} ⭐. Включи звук!", 'dn.watch':"Смотреть", 'dn.need':"Не хватает {n} ⭐", 'dn.needHint':"Звёзды дают за дела: отметь выполненные, а завтра продолжишь копить.", 'dn.load':"Готовим сцену…", 'dn.fail':"Танец не загрузился. Проверь интернет — звёзды не списаны.", 'dn.again':"Ещё раз · {p} ⭐", 'dn.close':"Закрыть", 'dn.liked':"Понравилось?", 'dn.log':"Танец"});
+Object.assign(I18N.en, {'dn.title':"Helpers’ dances", 'dn.nadia':"Tango", 'dn.genie':"Disco", 'dn.coach':"Breakdance", 'dn.buyQ':"{p} ⭐ for one viewing, {b} ⭐ will remain. Turn the sound on!", 'dn.watch':"Watch", 'dn.need':"{n} ⭐ to go", 'dn.needHint':"You earn stars for your tasks: tick off what you’ve done and keep saving tomorrow.", 'dn.load':"Setting the stage…", 'dn.fail':"The dance didn’t load. Check your internet — no stars were spent.", 'dn.again':"Again · {p} ⭐", 'dn.close':"Close", 'dn.liked':"Did you like it?", 'dn.log':"Dance"});
+Object.assign(I18N.es, {'dn.title':"Bailes de los ayudantes", 'dn.nadia':"Tango", 'dn.genie':"Disco", 'dn.coach':"Breakdance", 'dn.buyQ':"{p} ⭐ por una vez, te quedarán {b} ⭐. ¡Activa el sonido!", 'dn.watch':"Ver", 'dn.need':"Faltan {n} ⭐", 'dn.needHint':"Ganas estrellas con tus tareas: marca las hechas y sigue ahorrando mañana.", 'dn.load':"Preparando el escenario…", 'dn.fail':"El baile no se cargó. Revisa tu internet: no se gastaron estrellas.", 'dn.again':"Otra vez · {p} ⭐", 'dn.close':"Cerrar", 'dn.liked':"¿Te gustó?", 'dn.log':"Baile"});
+Object.assign(I18N.pt, {'dn.title':"Danças dos ajudantes", 'dn.nadia':"Tango", 'dn.genie':"Disco", 'dn.coach':"Breakdance", 'dn.buyQ':"{p} ⭐ por uma exibição, restarão {b} ⭐. Ligue o som!", 'dn.watch':"Assistir", 'dn.need':"Faltam {n} ⭐", 'dn.needHint':"Você ganha estrelas com suas tarefas: marque as concluídas e continue juntando amanhã.", 'dn.load':"Preparando o palco…", 'dn.fail':"A dança não carregou. Verifique a internet — nenhuma estrela foi gasta.", 'dn.again':"De novo · {p} ⭐", 'dn.close':"Fechar", 'dn.liked':"Gostou?", 'dn.log':"Dança"});
+Object.assign(I18N.de, {'dn.title':"Tänze der Helfer", 'dn.nadia':"Tango", 'dn.genie':"Disco", 'dn.coach':"Breakdance", 'dn.buyQ':"{p} ⭐ für einmal Ansehen, es bleiben {b} ⭐. Ton an!", 'dn.watch':"Ansehen", 'dn.need':"Noch {n} ⭐", 'dn.needHint':"Sterne gibt es für deine Aufgaben: Hake Erledigtes ab und spare morgen weiter.", 'dn.load':"Die Bühne wird vorbereitet…", 'dn.fail':"Der Tanz konnte nicht geladen werden. Prüfe dein Internet – keine Sterne ausgegeben.", 'dn.again':"Nochmal · {p} ⭐", 'dn.close':"Schließen", 'dn.liked':"Hat es dir gefallen?", 'dn.log':"Tanz"});
+Object.assign(I18N.fr, {'dn.title':"Danses des assistants", 'dn.nadia':"Tango", 'dn.genie':"Disco", 'dn.coach':"Breakdance", 'dn.buyQ':"{p} ⭐ pour un visionnage, il te restera {b} ⭐. Mets le son !", 'dn.watch':"Regarder", 'dn.need':"Encore {n} ⭐", 'dn.needHint':"Les étoiles se gagnent avec tes tâches : coche ce qui est fait et continue demain.", 'dn.load':"On prépare la scène…", 'dn.fail':"La danse n’a pas pu se charger. Vérifie ta connexion : aucune étoile dépensée.", 'dn.again':"Encore · {p} ⭐", 'dn.close':"Fermer", 'dn.liked':"Ça t’a plu ?", 'dn.log':"Danse"});
+
 /* обновление из Google Play: нативная проверка (1.7.13) */
 /* 1.7.15: новую версию предлагает окно Google Play снизу экрана (гибкое обновление).
    Одну версию — не чаще раза в 3 дня, и никогда поверх открытого окна или чата.
@@ -9811,6 +9918,7 @@ const rateExitDue=n=> n===1 || n===3 || n%10===0;
 let _rateExitOpen=false;
 function rateOnExit(){
   try{
+    if(dnClose()) return 1;      // «назад» во время танца закрывает танец, а не приложение
     if(_rateExitOpen){ _rateExitOpen=false; closeModal(); return 0; }   // второй «назад» на плашке — выходим
     if(!rateCanOpenStore() || state.demo) return 0;
     if(document.getElementById('modalBg').classList.contains('show')) return 0;
